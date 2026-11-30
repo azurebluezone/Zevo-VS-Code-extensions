@@ -16,7 +16,7 @@ describe('MCP tool normalization', () => {
         const result = normalizeMcpTool({
             name: 'read_file', description: 'Read a file',
             inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
-        }, 'default', `${CONFIGURED_URL}/mcp`);
+        }, 'configured', `${CONFIGURED_URL}/mcp`);
         assert.equal(result?.name, 'read_file');
         assert.deepEqual(result?.inputSchema.required, ['path']);
     });
@@ -25,17 +25,18 @@ describe('MCP tool normalization', () => {
         const tools = normalizeMcpTools([
             { type: 'function', function: { name: 'search', description: 'Search', parameters: { type: 'object', properties: {} } } },
             null,
-        ], 'default', `${CONFIGURED_URL}/mcp`);
+        ], 'configured', `${CONFIGURED_URL}/mcp`);
         assert.deepEqual(tools.map(({ name }) => name), ['search']);
     });
 });
 
 describe('McpConnector configured endpoint routing', () => {
-    test('sync lists tools only from the configured server MCP endpoint', async () => {
+    test('sync lists tools only from the configured server MCP endpoint and reports new tools', async () => {
         const requested: string[] = [];
+        const newToolNames: string[] = [];
         const connector = new McpConnector({
-            getMcpServerUrl: () => 'https://must-not-be-used.example',
             log: () => undefined,
+            onNewTools: (tools) => newToolNames.push(...tools.map(({ name }) => name)),
             fetchImpl: (async (input: RequestInfo | URL) => {
                 requested.push(String(input));
                 return jsonResponse({ jsonrpc: '2.0', id: 1, result: { tools: [
@@ -46,13 +47,13 @@ describe('McpConnector configured endpoint routing', () => {
         const result = await connector.sync(CONFIGURED_URL);
         assert.deepEqual(requested, [`${CONFIGURED_URL}/mcp`]);
         assert.deepEqual(result.tools.map(({ name }) => name), ['configured_tool']);
-        assert.equal(connector.externalMcpTools.length, 0);
+        assert.deepEqual(result.newTools.map(({ name }) => name), ['configured_tool']);
+        assert.deepEqual(newToolNames, ['configured_tool']);
     });
 
     test('tool calls use the configured server /mcp endpoint', async () => {
         const requested: string[] = [];
         const connector = new McpConnector({
-            getMcpServerUrl: () => '',
             log: () => undefined,
             fetchImpl: (async (input: RequestInfo | URL) => {
                 requested.push(String(input));
@@ -66,12 +67,11 @@ describe('McpConnector configured endpoint routing', () => {
     test('does not query any URL when the configured URL is empty', async () => {
         let fetchCalls = 0;
         const connector = new McpConnector({
-            getMcpServerUrl: () => '',
             log: () => undefined,
             fetchImpl: (async () => { fetchCalls += 1; return jsonResponse({ result: { tools: [] } }); }) as typeof fetch,
         });
         const result = await connector.sync('');
         assert.equal(fetchCalls, 0);
-        assert.ok(result.defaultError);
+        assert.ok(result.error);
     });
 });

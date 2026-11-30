@@ -7,6 +7,7 @@ Project documentation for ZombieCoder — Mission Barisal.
 - [Installation](usage/install.md)
 - [Architecture](architecture/overview.md)
 - [Build and package](development/build.md)
+- [Current project status](development/current-status.md)
 - [Testing](development/testing.md)
 - [Troubleshooting](troubleshooting/common-issues.md)
 

@@ -109,7 +109,14 @@ export class MissionManager implements vscode.Disposable {
      */
     public async notifyServerWorkspace(serverUrl: string): Promise<void> {
         try {
-            if (!/^https?:\/\//i.test(serverUrl)) {
+            let parsedUrl: URL;
+            try {
+                parsedUrl = new URL(serverUrl);
+            } catch {
+                this.log('Workspace register skipped (invalid configured serverUrl)');
+                return;
+            }
+            if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
                 this.log(`Workspace register skipped (non-HTTP serverUrl: ${serverUrl})`);
                 return;
             }
@@ -137,9 +144,10 @@ export class MissionManager implements vscode.Disposable {
         try {
             const sessionId = computeWorkspaceSessionId(root);
             const res = await fetch(
-                `${serverUrl.replace(/\/+$/, '')}/api/workspace`,
+                `${serverUrl.replace(/\/+$/, '').replace(/\/(?:openai\/)?v1$/i, '')}/api/workspace`,
                 {
                     method: 'POST',
+                    redirect: 'manual',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         workspacePath: root,

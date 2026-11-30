@@ -43,6 +43,7 @@ export async function probeTransport(
     try {
         const response = await fetch(`${target.baseUrl}/v1/models`, {
             method: 'GET',
+            redirect: 'manual',
             signal: controller.signal,
         });
         logger(`Configured server ${target.baseUrl} responded with HTTP ${response.status}`);

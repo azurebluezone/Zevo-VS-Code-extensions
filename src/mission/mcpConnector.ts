@@ -1,5 +1,5 @@
 /**
- * mcpConnector — Phase 5: External MCP Connector (server-driven).
+ * mcpConnector — MCP connector for the user-configured server endpoint.
  *
  * MCP JSON-RPC calls use only the server URL explicitly configured in VS Code
  * Settings, via its `/mcp` endpoint:
@@ -22,7 +22,7 @@
  */
 
 
-export type McpToolSource = 'default' | 'external';
+export type McpToolSource = 'configured';
 
 /** Normalized tool shape — OUR format, regardless of what the server sent. */
 export interface McpToolSchema {
@@ -35,15 +35,13 @@ export interface McpToolDefinition {
     name: string;
     description: string;
     inputSchema: McpToolSchema;
-    /** `default` = the Mission Barisal server's own MCP_TOOLS registry. */
+    /** Provenance of the configured MCP endpoint. */
     source: McpToolSource;
     /** Which server URL this tool came from (provenance). */
     serverUrl: string;
 }
 
 export interface McpConnectorDeps {
-    /** Deprecated compatibility hook; MCP uses the configured server URL. */
-    getMcpServerUrl?: () => string;
     /** Output-channel logger. */
     log: (message: string) => void;
     /**
@@ -55,19 +53,15 @@ export interface McpConnectorDeps {
      * Optional custom fetch for tests. Defaults to global `fetch`.
      */
     fetchImpl?: typeof fetch;
-    /** Retained for source compatibility; MCP requests always use the configured URL. */
-    useTransport?: boolean;
 }
 
 export interface McpSyncResult {
-    /** All known tools after this sync (default + external). */
+    /** All tools returned by the configured server MCP. */
     tools: McpToolDefinition[];
     /** Tools that appeared since the previous sync (empty on first sync). */
     newTools: McpToolDefinition[];
-    /** Set when the DEFAULT server MCP could not be reached. */
-    defaultError?: string;
-    /** Set when the EXTERNAL server MCP could not be reached. */
-    externalError?: string;
+    /** Set when the configured server MCP could not be reached. */
+    error?: string;
 }
 
 const MCP_JSON_RPC_VERSION = '2.0';
@@ -180,7 +174,7 @@ export function detectNewTools(
 }
 
 export class McpConnector {
-    private defaultTools: McpToolDefinition[] = [];
+    private tools: McpToolDefinition[] = [];
     private lastSyncResult?: McpSyncResult;
     private readonly fetchImpl: typeof fetch;
 
@@ -188,60 +182,46 @@ export class McpConnector {
         this.fetchImpl = deps.fetchImpl ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
     }
 
-    public get defaultMcpTools(): McpToolDefinition[] {
-        return this.defaultTools;
-    }
-
-    public get externalMcpTools(): McpToolDefinition[] {
-        return [];
-    }
-
     public get lastSync(): McpSyncResult | undefined {
         return this.lastSyncResult;
     }
 
-    /**
-     * The external MCP server URL from settings. When empty, the connector
-     * only manages the default server MCP.
-     */
-    public getMcpServerUrl(): string {
-        return '';
-    }
-
-    /** Full merged list — default first, then external. */
+    /** Tools returned by the configured server MCP endpoint. */
     public getAllTools(): McpToolDefinition[] {
-        return [...this.defaultTools];
+        return [...this.tools];
     }
 
     /**
      * Plain-text summary injected into the agent system message so every
      * Mission Barisal agent KNOWS which MCP tools exist — no wandering.
-     * Default and external tools are listed under separate headers.
+     * Tools are listed under the configured server header.
      */
     public getToolSummary(): string {
         const parts: string[] = [];
-        if (this.defaultTools.length > 0) {
+        if (this.tools.length > 0) {
             parts.push(
-                '**Default MCP (Mission Barisal server):**',
-                ...this.defaultTools.map((t) => formatToolLine(t))
+                '**Configured server MCP:**',
+                ...this.tools.map((t) => formatToolLine(t))
             );
         }
         if (parts.length === 0) {
-            return '(no MCP tools available — server MCP not reachable yet)';
+            return '(no MCP tools available — configured server MCP not reachable yet)';
         }
         return parts.join('\n');
     }
 
-    /**
-         * Fetch tools from the MCP endpoint belonging to the configured server URL.
-     * Fires `onNewTools` when a newly listed tool appears.
-     */
+    /** Fetch tools from the MCP endpoint belonging to the configured server URL. */
     public async sync(serverUrl: string): Promise<McpSyncResult> {
-        const defaultError = await this.syncDefault(serverUrl);
+        const previousTools = this.tools;
+        const error = await this.syncConfigured(serverUrl);
+        const newTools = detectNewTools(previousTools, this.tools);
+        if (newTools.length > 0) {
+            this.deps.onNewTools?.(newTools);
+        }
         const result: McpSyncResult = {
-            tools: this.defaultTools,
-            newTools: [],
-            ...(defaultError ? { defaultError } : {}),
+            tools: this.tools,
+            newTools,
+            ...(error ? { error } : {}),
         };
         this.lastSyncResult = result;
         return result;
@@ -287,6 +267,7 @@ export class McpConnector {
         try {
             const response = await this.fetchImpl(mcpUrl, {
                 method: 'POST',
+                redirect: 'manual',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     jsonrpc: MCP_JSON_RPC_VERSION,
@@ -314,19 +295,19 @@ export class McpConnector {
 
 
 
-    private async syncDefault(serverUrl: string): Promise<string | undefined> {
+    private async syncConfigured(serverUrl: string): Promise<string | undefined> {
         if (!configuredMcpUrl(serverUrl)) {
             const message = 'No valid configured server URL is available for MCP.';
-            this.defaultTools = [];
+            this.tools = [];
             return message;
         }
         try {
-            const tools = await this.fetchToolsFromServer(serverUrl, 'default');
-            this.defaultTools = tools;
+            const tools = await this.fetchToolsFromServer(serverUrl, 'configured');
+            this.tools = tools;
             return undefined;
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
-            this.deps.log(`MCP default sync failed: ${message}`);
+            this.deps.log(`Configured server MCP sync failed: ${message}`);
             return message;
         }
     }
@@ -354,6 +335,7 @@ export class McpConnector {
     private async httpToolsList(mcpUrl: string): Promise<unknown> {
         const response = await this.fetchImpl(mcpUrl, {
             method: 'POST',
+            redirect: 'manual',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(this.buildToolsListRequest()),
         });
@@ -388,7 +370,7 @@ function configuredMcpUrl(serverUrl: string): string | undefined {
         if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
             return undefined;
         }
-        const base = serverUrl.trim().replace(/\/+$/, '');
+        const base = serverUrl.trim().replace(/\/+$/, '').replace(/\/(?:openai\/)?v1$/i, '');
         return base.endsWith('/mcp') ? base : `${base}/mcp`;
     } catch {
         return undefined;

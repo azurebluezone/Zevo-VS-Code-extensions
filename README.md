@@ -28,8 +28,6 @@ A Visual Studio Code language-model provider that connects Copilot Chat to an Op
 
 The extension uses only the configured `serverUrl` for model, chat, discovery, workspace registration, and MCP requests. If the server cannot be reached, the extension reports the connection error rather than trying a different host. Set the URL in User or Workspace settings; the Configure Server command can help enter it.
 
-![Server settings in VS Code](assets/screenshot-settings.png)
-
 ## Settings
 
 | Setting | Default | Description |
@@ -37,18 +35,18 @@ The extension uses only the configured `serverUrl` for model, chat, discovery, w
 | `serverUrl` | empty | Required HTTP(S) URL. No request is sent until configured. |
 | `requestTimeout` | `300000` | Request timeout in milliseconds. |
 | `defaultMaxTokens` | `262144` | Fallback model context size when the server provides none. |
-| `defaultMaxOutputTokens` | `4096` | Fallback maximum output size. |
+| `defaultMaxOutputTokens` | `4096` | Default maximum output size. |
 | `enableImageInput` | `true` | Allow image input for models that support it. |
 | `enableToolCalling` | `true` | Allow Copilot tools to be sent to compatible models. |
 | `parallelToolCalling` | `true` | Allow parallel tool calls. |
-| `agentTemperature` | `0` | Fallback sampling temperature for tool-calling requests. |
+| `agentTemperature` | `0` | Sampling temperature for tool-calling requests when no request-specific value is provided. |
 | `verboseLogging` | `false` | Log request details; may include conversation content. |
 | `extraModelOptions` | `{}` | Extra chat-completion parameters. |
 | `perModelOptions` | `{}` | Per-model parameters, including wildcard model IDs. |
 | `modelContextWindows` | `{}` | Per-model context-window overrides. |
 | `enableInlineCompletion` | `false` | Enable experimental standalone inline completions. |
 
-See [Configuration](docs/usage/configuration.md) for the full reference and [Troubleshooting](docs/troubleshooting/common-issues.md) for connection help.
+For the full configuration reference, see `docs/usage/configuration.md`; connection help is in `docs/troubleshooting/common-issues.md`.
 
 ## Development
 
@@ -60,11 +58,11 @@ npm run test-compile
 npm run package
 ```
 
-See [Build and package](docs/development/build.md) and [Testing](docs/development/testing.md).
+See `docs/development/build.md` and `docs/development/testing.md`.
 
 ## Project metadata
 
 - Publisher: `zombiecoder`
 - Version: `2.0.0`
-- License: Proprietary — Local Freedom Protocol (see [LICENSE](LICENSE)).
+- License: Proprietary — Local Freedom Protocol (see the `LICENSE` file).
 - Maintainer: Sahon Srabon, Developer Zone.

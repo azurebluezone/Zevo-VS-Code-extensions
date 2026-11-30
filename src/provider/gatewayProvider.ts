@@ -158,7 +158,6 @@ export class GatewayProvider
 
     // MCP uses the same user-configured server URL as model and chat requests.
     this.mcpConnector = new McpConnector({
-      getMcpServerUrl: () => '',
       log,
       onNewTools: (tools) => {
         const names = tools.map((t) => t.name).join(', ');
@@ -187,20 +186,21 @@ export class GatewayProvider
     });
     this.missionManager.ensureMissionFiles();
     // Workspace registration is sent only to the configured URL (and is a no-op when unset).
-    if (this.config.serverUrl) this.missionManager.notifyServerWorkspace(this.config.serverUrl);
+    if (this.config.serverUrl) {
+      this.missionManager.notifyServerWorkspace(this.config.serverUrl);
+    }
 
     this.client = new GatewayClient(this.config, log);
     // Pull MCP tools from the configured server only; a missing URL or server
     // must not block activation.
-    if (this.config.serverUrl) void this.mcpConnector.sync(this.config.serverUrl).then((result) => {
-      if (result.defaultError) {
-        log(`MCP default sync failed: ${result.defaultError}`);
-      }
-      if (result.externalError) {
-        log(`MCP external sync failed: ${result.externalError}`);
-      }
-      log(`MCP sync complete: ${result.tools.length} tool(s) known`);
-    });
+    if (this.config.serverUrl) {
+      void this.mcpConnector.sync(this.config.serverUrl).then((result) => {
+        if (result.error) {
+          log(`Configured server MCP sync failed: ${result.error}`);
+        }
+        log(`MCP sync complete: ${result.tools.length} tool(s) known`);
+      });
+    }
     this.discovery = new OllamaDiscovery({ client: this.client, log });
     this.catalog = new ModelCatalog({
       client: this.client,
@@ -256,7 +256,9 @@ export class GatewayProvider
       }),
       // Workspace registration is sent only to the currently configured URL.
       vscode.workspace.onDidChangeWorkspaceFolders(() => {
-        if (this.config.serverUrl) this.missionManager.notifyServerWorkspace(this.config.serverUrl);
+        if (this.config.serverUrl) {
+          this.missionManager.notifyServerWorkspace(this.config.serverUrl);
+        }
       }),
       context.secrets.onDidChange((e: vscode.SecretStorageChangeEvent) => {
         if (!this.secretsManager.ownsSecretKey(e.key)) {
@@ -319,7 +321,9 @@ export class GatewayProvider
       log: (m) => this.outputChannel.appendLine(m),
       callMcpSetWorkingDir: (dir) => this.mcpConnector.setWorkingDir(this.config.serverUrl, dir),
     });
-    if (this.config.serverUrl) void this.missionManager.notifyServerWorkspace(this.config.serverUrl);
+    if (this.config.serverUrl) {
+      void this.missionManager.notifyServerWorkspace(this.config.serverUrl);
+    }
     return result;
   }
 
@@ -564,7 +568,9 @@ export class GatewayProvider
     this.catalog.clearLearnedContexts();
     this.discovery.reset();
     // Re-sync the MCP registry only against the configured endpoint.
-    if (this.config.serverUrl) void this.mcpConnector.sync(this.config.serverUrl);
+    if (this.config.serverUrl) {
+      void this.mcpConnector.sync(this.config.serverUrl);
+    }
     this.outputChannel.appendLine('Configuration reloaded');
   }
 }

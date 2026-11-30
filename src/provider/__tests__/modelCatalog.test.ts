@@ -105,6 +105,7 @@ describe('ModelCatalog.getOrFetchModels', () => {
     const { models, error } = await h.catalog.getOrFetchModels(fakeToken());
     assert.equal(error, undefined);
     assert.deepEqual(models.map((m) => m.id), ['a', 'b']);
+    assert.equal(models[0].name, 'A');
     assert.deepEqual(h.catalog.getCachedModels().map((m) => m.id), ['a', 'b']);
     assert.notEqual(h.catalog.getLastSuccessfulFetchAt(), undefined);
     assert.equal(h.catalog.getLastConnectionError(), undefined);

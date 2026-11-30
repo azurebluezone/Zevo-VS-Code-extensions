@@ -5,6 +5,10 @@
   "version": "2.0.0",
   "author": "Sahon Srabon (Developer Zone)",
   "publisher": "zombiecoder",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/azurebluezone/Zevo-VS-Code-extensions.git"
+  },
   "icon": "assets/icon-128.png",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
@@ -201,55 +205,55 @@
             "type": "number"
           },
           "markdownDescription": "Per-model context window override (total tokens), keyed by model id. Wins over what the server reports. Use when the server reports no context size — or the wrong one (e.g. llama-server router mode advertises nothing until a model is loaded). Keys match the model id exactly, or use a `*` wildcard (case-insensitive); exact-id entries win. Example: `{ \"qwen2.5-coder-32b\": 32768, \"llama*\": 123904 }`. Edit in settings.json.",
-          "order": 21
+          "order": 14
         },
         "zombiecoder.mission-barisal.enableInlineCompletion": {
           "type": "boolean",
           "default": false,
           "markdownDescription": "Experimental. Provide inline (ghost-text) code completions from your inference server, running **alongside** GitHub Copilot (not through it — VS Code does not expose bring-your-own-key models to its own inline suggestions). Requires a model/server that supports fill-in-the-middle via the `/v1/completions` `suffix` parameter (vLLM, llama.cpp, LM Studio, …). Leave disabled if you already use Copilot completions, to avoid two suggestions competing.",
-          "order": 14
+          "order": 15
         },
         "zombiecoder.mission-barisal.inlineCompletionModel": {
           "type": "string",
           "default": "",
           "description": "Model id to use for inline completions. Leave blank to use the first model reported by the server. Tip: point this at a small fill-in-the-middle / base model (e.g. a *-base or code FIM model) rather than a chat model for faster, cleaner completions.",
-          "order": 15
+          "order": 16
         },
         "zombiecoder.mission-barisal.inlineCompletionMaxTokens": {
           "type": "number",
           "default": 256,
           "minimum": 1,
           "description": "Maximum tokens generated per inline completion. Lower values are faster and cheaper.",
-          "order": 16
+          "order": 17
         },
         "zombiecoder.mission-barisal.inlineCompletionDebounce": {
           "type": "number",
           "default": 300,
           "minimum": 0,
           "description": "Milliseconds to wait after the last keystroke before requesting an inline completion. Higher values reduce load on the inference server while typing.",
-          "order": 17
+          "order": 18
         },
         "zombiecoder.mission-barisal.inlineCompletionTimeout": {
           "type": "number",
           "default": 3000,
           "minimum": 1,
           "description": "Per-request timeout (milliseconds) for inline completions. Kept short so a slow server doesn't block ghost-text suggestions.",
-          "order": 18
+          "order": 19
         },
         "zombiecoder.mission-barisal.inlineCompletionMaxPrefixChars": {
           "type": "number",
           "default": 4000,
           "minimum": 1,
           "description": "Maximum characters of context before the cursor to send for inline completions. Lower values reduce latency but provide less context.",
-          "order": 19
+          "order": 20
         },
         "zombiecoder.mission-barisal.inlineCompletionMaxSuffixChars": {
           "type": "number",
           "default": 1000,
           "minimum": 1,
           "description": "Maximum characters of context after the cursor to send for inline completions. Lower values reduce latency but provide less context.",
-          "order": 20
-        },
+          "order": 21
+        }
       }
     },
     "keybindings": [
@@ -267,7 +271,7 @@
     "@typescript-eslint/eslint-plugin": "^8.65.0",
     "@typescript-eslint/parser": "^8.65.0",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "@vscode/vsce": "^3.9.2",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.1",
     "eslint": "^10.8.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2"

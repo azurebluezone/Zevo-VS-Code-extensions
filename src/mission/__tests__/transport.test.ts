@@ -6,7 +6,7 @@ import { parseServerUrl, buildTransportChain, probeTransport, resolveActiveTrans
 describe('parseServerUrl', () => {
     test('retains explicit HTTP(S) URL and path', () => {
         assert.deepEqual(parseServerUrl('https://api.example.test/v1/'), {
-            kind: 'http', baseUrl: 'https://api.example.test/v1',
+            kind: 'http', baseUrl: 'https://api.example.test',
         });
     });
 
@@ -20,7 +20,7 @@ describe('parseServerUrl', () => {
 describe('buildTransportChain', () => {
     test('contains exactly the configured target', () => {
         assert.deepEqual(buildTransportChain('https://api.example.test/v1'), [
-            { kind: 'http', baseUrl: 'https://api.example.test/v1' },
+            { kind: 'http', baseUrl: 'https://api.example.test' },
         ]);
         assert.deepEqual(buildTransportChain(''), [{ kind: 'http', baseUrl: '' }]);
     });

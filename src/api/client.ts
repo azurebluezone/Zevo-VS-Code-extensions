@@ -7,7 +7,7 @@ import {
   OpenAIUsage,
 } from './types';
 import { GatewayConfig } from '../config/gatewayConfig';
-import { resolveActiveTransport } from '../mission/transport';
+import { resolveActiveTransport, TransportTarget } from '../mission/transport';
 import { isValidServerUrl } from '../provider/configValidation';
 import {
   AccumulatedToolCall,
@@ -252,8 +252,8 @@ export class GatewayClient {
   /**
    * Fetch available models from the server's models endpoint.
    *
-   * Tries `/v1/models` first and falls back to `/models` so the client works
-   * against servers that mount the OpenAI API at the root.
+   * Tries `/v1/models` first and then `/models` on the same configured host
+   * for servers that mount the OpenAI API at the root.
    */
   public async fetchModels(cancellationToken?: vscode.CancellationToken): Promise<OpenAIModelsResponse> {
     const target = await this.resolveTransport();
@@ -280,8 +280,8 @@ export class GatewayClient {
 
   /**
    * Attempt a single model-fetch against `url`. Returns the parsed response
-   * on success, `undefined` if the endpoint returned 404 and `allowFallback`
-   * is true, or throws on any other failure.
+   * on success, `undefined` if the endpoint returned 404 and another path on
+   * the same configured host should be checked, or throws on other failures.
    */
   private async tryFetchModels(
     url: string,
@@ -331,11 +331,12 @@ export class GatewayClient {
       // be streamed as SSE; no socket or alternate host is tried.
       let response: Response;
       {
-        const rawBase = target.baseUrl;
+        const rawBase = target.baseUrl || this.config.serverUrl;
         const baseUrl = normalizeBaseUrl(rawBase);
         const url = `${baseUrl}/v1/chat/completions`;
         response = await fetch(url, {
           method: 'POST',
+          redirect: 'manual',
           headers: { ...this.getHeaders(), 'Content-Type': 'application/json' },
           // `stream_options.include_usage` tells OpenAI-compatible servers to
           // emit a final SSE chunk containing `usage` totals once the model
@@ -699,6 +700,7 @@ export class GatewayClient {
     try {
       return await fetch(url, {
         ...options,
+        redirect: 'manual',
         signal: controller.signal,
       });
     } finally {
@@ -753,70 +755,4 @@ function extractServerErrorMessage(payload: ServerErrorPayload): string {
     return err.message;
   }
   return JSON.stringify(err);
-}
-
-/* ------------------------------------------------------------------ */
-/* Pseudo-streaming helpers */
-/* ------------------------------------------------------------------ */
-
-/**
- * Extract `<thinking>…</thinking>` or `<think>…</think>` blocks from content
- * and return them as an array of strings.  Used to emit thinking blocks
- * as `reasoning_content` chunks before the visible text.
- */
-function extractReasoningChunks(content: string): string[] {
-  const chunks: string[] = [];
-  const regex = /<(?:thinking|think)>([\s\S]*?)<\/(?:thinking|think)>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(content)) !== null) {
-    if (match[1].trim()) {
-      chunks.push(match[1]);
-    }
-  }
-  return chunks;
-}
-
-/**
- * Strip `<thinking>…</thinking>` and `<think>…</think>` blocks from content,
- * returning only the visible (non-thinking) text.
- */
-function stripThinkingBlocks(content: string): string {
-  return content
-    .replace(/<(?:thinking|think)>[\s\S]*?<\/(?:thinking|think)>/gi, '')
-    .trim();
-}
-
-/**
- * Yield a string as multiple small streaming chunks with micro-delays,
- * simulating real-time token-by-token output for VS Code's chat UI.
- *
- * Each chunk is roughly `CHUNK_SIZE` characters.  The last chunk carries
- * the `usage` frame so VS Code's context-window widget updates.
- */
-const STREAM_CHUNK_SIZE = 80; // characters per pseudo-chunk
-const STREAM_CHUNK_DELAY_MS = 10; // ms delay between chunks
-
-async function* streamTextInChunks(
-  text: string,
-  usage?: OpenAIUsage
-): AsyncGenerator<GatewayStreamChunk, void, unknown> {
-  if (!text) { return; }
-  let offset = 0;
-  while (offset < text.length) {
-    const end = Math.min(offset + STREAM_CHUNK_SIZE, text.length);
-    const chunk = text.slice(offset, end);
-    offset = end;
-    const isLast = offset >= text.length;
-    yield {
-      content: chunk,
-      reasoning_content: '',
-      tool_calls: [],
-      finished_tool_calls: [],
-      // Attach usage only on the final chunk
-      ...(isLast && usage ? { usage } : {}),
-    };
-    if (!isLast) {
-      await new Promise((r) => setTimeout(r, STREAM_CHUNK_DELAY_MS));
-    }
-  }
 }

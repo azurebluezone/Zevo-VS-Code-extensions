@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node.js 18 or later and npm.
+- Node.js 22 or later and npm (the locked development toolchain requires Node.js 22).
 - Dependencies installed with `npm install`.
 
 ## Type-check source

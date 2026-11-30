@@ -17,12 +17,12 @@ No default server, alternate URL, local socket probe, or Ollama fallback is used
 | Setting | Default | Description |
 |---|---:|---|
 | `defaultMaxTokens` | `262144` | Fallback context window when the server reports none. |
-| `defaultMaxOutputTokens` | `4096` | Fallback maximum output tokens. |
+| `defaultMaxOutputTokens` | `4096` | Default maximum output tokens. |
 | `modelContextWindows` | `{}` | Per-model context-window overrides; supports `*` wildcard matching. |
 | `enableImageInput` | `true` | Forward image parts for supported models. |
 | `enableToolCalling` | `true` | Allow Copilot tools for compatible models. |
 | `parallelToolCalling` | `true` | Allow multiple tool calls in parallel. |
-| `agentTemperature` | `0` | Fallback sampling temperature for tool-calling requests. |
+| `agentTemperature` | `0` | Sampling temperature for tool-calling requests when no request-specific value is provided. |
 | `extraModelOptions` | `{}` | Parameters merged into each chat-completion request. |
 | `perModelOptions` | `{}` | Parameters by exact model ID or wildcard. |
 | `verboseLogging` | `false` | Log full request bodies; may expose conversation content in the Output panel. |
