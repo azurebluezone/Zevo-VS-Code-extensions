@@ -1,18 +1,11 @@
 /**
- * evidenceGate — Phase 3. "Show proof, or tell the truth."
+ * EvidenceGate — advisory checks for verifiable support in response text.
  *
  * Evaluates an agent's response text against evidence markers: file refs
  * (`path:line`), line numbers, test output, exit codes, inline code quotes.
- * If the response carries no verifiable proof AND is substantive (above
- * minLength), the {@link GatedStreamReporter} replaces the streamed text with
- * an honest "no proof" message — per syllabus 8.6:
+ * The advisory check looks for evidence markers and reports unsupported
+ * claims in the diagnostic log; it never withholds or rewrites the response.
  *
- *   "Only show response to user when agent can PROVE with evidence-based
- *    test. If cannot prove → tell the user the truth."
- *
- * Trivial chatter (greetings, short confirmations) and truth-confessions
- * ("আমার কাছে প্রমাণ নেই", "no proof") pass automatically: a response that
- * honestly admits it has no evidence is itself the truth.
  *
  * The core {@link EvidenceGate} is dependency-free (no `vscode` import) so it
  * is fully unit-testable; the streaming wrapper only needs the
@@ -22,7 +15,7 @@
 import { StreamReporter } from '../chat/responseStreamer';
 
 export interface EvidenceVerdict {
-    /** True when the response may be shown to the user. */
+    /** True when the response contains at least one recognized evidence marker. */
     passed: boolean;
     /** Evidence markers that were found (e.g. `src/foo.ts:12`, `424 pass`). */
     matched: string[];
@@ -31,7 +24,7 @@ export interface EvidenceVerdict {
 }
 
 export interface EvidenceGateOptions {
-    /** Responses strictly shorter than this are trivial chatter — always pass. */
+    /** Responses strictly shorter than this are treated as non-substantive. */
     minLength?: number;
     /** Project-specific evidence patterns, appended after the built-ins. */
     extraPatterns?: RegExp[];
@@ -156,31 +149,17 @@ export class EvidenceGate {
         };
     }
 
-    /** Honest replacement message shown when the gate blocks a response. */
-    public truthMessage(originalLength: number): string {
-        return (
-            '**⚠️ প্রমাণ ছাড়া রেসপন্স (response without proof)**\n\n' +
-            `The agent produced a response (${originalLength} chars) but provided no verifiable ` +
-            'evidence — no file references (`path:line`), line numbers, test output or code quotes.\n\n' +
-            'Per Mission Barisal rules, unproven claims are not shown. ' +
-            'Ask the agent for proof (e.g. "প্রমাণ দাও", "show the file:line", "run the test").'
-        );
-    }
 }
 
 /**
- * Streaming wrapper that buffers text parts while the response streams and
- * evaluates them against the gate when the stream completes:
- *   - passed  → flush the buffered text as-is,
- *   - blocked → flush the truth message instead of the unproven text.
- *
- * Thinking, tool calls and usage are forwarded immediately — they are not
- * claims and never gated.
+ * Streaming observer that forwards text immediately and evaluates the full
+ * response when the stream completes. Evidence checks are advisory: they log
+ * unsupported claims without delaying, replacing, or hiding model output.
+ * Thinking, tool calls and usage are forwarded immediately as well.
  */
 export class GatedStreamReporter implements StreamReporter {
-    private readonly bufferedText: string[] = [];
-    private bufferedLength = 0;
-    private flushed = false;
+    private readonly streamedText: string[] = [];
+    private checked = false;
 
     constructor(
         private readonly inner: StreamReporter,
@@ -189,8 +168,8 @@ export class GatedStreamReporter implements StreamReporter {
     ) { }
 
     public reportText(text: string): void {
-        this.bufferedText.push(text);
-        this.bufferedLength += text.length;
+        if (!this.checked) { this.streamedText.push(text); }
+        this.inner.reportText(text);
     }
 
     public reportThinking(text: string): void {
@@ -209,27 +188,23 @@ export class GatedStreamReporter implements StreamReporter {
         this.inner.reportUsage(usage);
     }
 
-    /** Evaluate buffered text and flush either it or the truth message. */
+    /** Evaluate the completed streamed text and emit an advisory log entry. */
     public flush(): void {
-        if (this.flushed) {
+        if (this.checked) {
             return;
         }
-        this.flushed = true;
+        this.checked = true;
 
-        const text = this.bufferedText.join('');
+        const text = this.streamedText.join('');
         if (text.length === 0) {
             return;
         }
 
         const verdict = this.gate.evaluate(text);
         if (verdict.passed) {
-            this.log(`Evidence gate: PASSED (${verdict.reason})`);
-            for (const part of this.bufferedText) {
-                this.inner.reportText(part);
-            }
+            this.log(`Evidence check: PASSED (${verdict.reason})`);
         } else {
-            this.log(`Evidence gate: BLOCKED (${verdict.reason})`);
-            this.inner.reportText(this.gate.truthMessage(text.length));
+            this.log(`Evidence check: UNVERIFIED (${verdict.reason}); streamed response was preserved.`);
         }
     }
 }

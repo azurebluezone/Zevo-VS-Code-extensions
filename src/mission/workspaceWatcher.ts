@@ -7,8 +7,6 @@
  *
  * `.zombiecoder` files are excluded from triggering a regeneration to avoid
  * an infinite write → open → regenerate loop.
- *
- * Phase 1 — Mission Foundation.
  */
 
 import * as vscode from 'vscode';

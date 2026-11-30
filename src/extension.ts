@@ -4,8 +4,6 @@ import { GatewayInlineCompletionProvider } from './completions/inlineCompletionP
 import { StatusBarManager } from './status/statusBarManager';
 import { registerCommands } from './commands';
 
-const STATUS_BAR_PROBE_DELAY_MS = 1500;
-
 /**
  * Extension activation. Async so we can pull the API key + custom headers
  * out of SecretStorage (and migrate legacy plain-text settings, issue #28)
@@ -105,13 +103,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }
   };
 
-  // Initial silent probe shortly after activation, once VS Code has settled.
-  // The timer is registered as a disposable so it can't fire into a
-  // disposed provider if the extension is deactivated in the interim.
-  const initialProbeTimer = setTimeout(() => {
-    void refreshStatusBar();
-  }, STATUS_BAR_PROBE_DELAY_MS);
-  context.subscriptions.push({ dispose: () => clearTimeout(initialProbeTimer) });
+  // Probe immediately after activation; the request itself enforces its normal
+  // cancellation/timeout behavior.
+  void refreshStatusBar();
 
   registerCommands(context, provider, statusManager, refreshStatusBar);
 }

@@ -23,16 +23,6 @@ export interface ChatRequestOptions {
   parallelToolCalls?: boolean;
   /** Free-form overrides merged in last (e.g. from VS Code modelOptions). */
   extraOptions?: Record<string, unknown>;
-  /**
-   * Per-workspace session id — the server scopes session memory + syllabus
-   * learning to this id (per-project isolation across many folders).
-   */
-  sessionId?: string;
-  /**
-   * Workspace folder path — forwarded so the server auto-generates and reads
-   * `.zombiecoder/SSOT.md` + `syllabus.md` inside THIS project folder.
-   */
-  workspace?: string;
 }
 
 /**
@@ -55,13 +45,6 @@ export function buildChatRequest(options: ChatRequestOptions): OpenAIChatComplet
     if (options.parallelToolCalls !== undefined) {
       request.parallel_tool_calls = options.parallelToolCalls;
     }
-  }
-
-  if (options.sessionId) {
-    request.session_id = options.sessionId;
-  }
-  if (options.workspace) {
-    request.workspace = options.workspace;
   }
 
   if (options.extraOptions) {

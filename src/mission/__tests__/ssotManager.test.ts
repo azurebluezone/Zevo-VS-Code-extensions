@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { SsotManager, MISSION_AGENTS } from '../ssotManager';
+import { SsotManager } from '../ssotManager';
 
 const tempDirs: string[] = [];
 
@@ -19,7 +19,7 @@ after(() => {
     }
 });
 
-describe('SsotManager — client-side SSOT engine (Phase 1)', () => {
+describe('SsotManager — local project context', () => {
     test('scanProject detects node + typescript from package.json and source files', () => {
         const root = makeTempProject();
         fs.writeFileSync(
@@ -45,7 +45,7 @@ describe('SsotManager — client-side SSOT engine (Phase 1)', () => {
         assert.deepEqual(info.sourceDirs, ['src']);
     });
 
-    test('generateSSOT emits identity, technology table, structure and agent roster', () => {
+    test('generateSSOT emits extension identity, technology table and structure', () => {
         const root = makeTempProject();
         fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'my-app' }));
         fs.writeFileSync(path.join(root, 'server.js'), 'console.log("hi");');
@@ -59,11 +59,9 @@ describe('SsotManager — client-side SSOT engine (Phase 1)', () => {
         assert.equal(content.includes('## Detected Technologies'), true);
         assert.equal(content.includes('## Project Structure'), true);
         assert.equal(content.includes('server.js'), true);
-        assert.equal(content.includes('## Mission Barisal Context'), true);
-        assert.equal(content.includes('## Agent Instructions'), true);
-        for (const agent of MISSION_AGENTS) {
-            assert.equal(content.includes(`| \`${agent.id}\` |`), true, `missing agent ${agent.id}`);
-        }
+        assert.equal(content.includes('## ZombieCoder Extension Context'), true);
+        assert.equal(content.includes('## Working Rules'), true);
+        assert.equal(content.includes('Treat project files as context'), true);
     });
 
     test('regenerate writes .zombiecoder/SSOT.md and readSSOT returns it', () => {

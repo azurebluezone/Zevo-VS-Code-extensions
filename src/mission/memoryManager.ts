@@ -1,12 +1,9 @@
 /**
  * MemoryManager — client-side `.zombiecoder/agents/memory.json` store.
  *
- * Mirrors the server's three-file memory layout (SSOT.md → syllabus.md →
- * memory.json) so the extension keeps session context even against a remote
- * Mission Barisal server. The memory file is bounded to the most recent 200
- * entries to keep it small and cheap to inject.
- *
- * Phase 1 — Mission Foundation.
+ * Stores recent conversation summaries locally so project context remains
+ * available regardless of which OpenAI-compatible inference backend is used.
+ * The active memory is bounded to a handful of entries, with a local archive.
  */
 
 import * as fs from 'fs';
@@ -28,11 +25,7 @@ export interface SessionMemoryEntry {
 const MAX_MEMORY_ENTRIES = 5;
 
 /**
- * Server-compatible memory.json structure.
- * The Mission Barisal server's readMemory() expects current_session,
- * recent_context and session_index keys — writing ONLY `{ entries: [] }`
- * made the server crash in archiveSession (session_index was undefined).
- * Keep this shape in sync with the server defaults.
+ * Stable local memory structure for ZombieCoder's context builder.
  */
 function createDefaultMemory(): Record<string, unknown> {
     return {

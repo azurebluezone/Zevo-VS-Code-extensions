@@ -12,9 +12,8 @@ The extension expects a user-configured HTTP(S) server URL and an OpenAI-compati
 | `/mcp` | POST | Optional MCP JSON-RPC `tools/list` and `tools/call`. |
 | `/api/version` | GET | Optional server-version discovery. |
 | `/api/show` | POST | Optional model metadata discovery. |
-| `/api/workspace` | POST | Optional workspace registration. |
 
-The base URL, including scheme, host, port and any API prefix, must be configured in VS Code Settings. API paths are derived from that value. Model-list compatibility may try `/models` only on the same configured host if `/v1/models` returns 404; this does not select another host.
+The base URL, including scheme, host, port and any API prefix, must be configured in VS Code Settings. API paths are derived from that value. Model-list compatibility may try `/models` only on the same configured host if `/v1/models` returns 404; this does not select another host. Chat bodies use standard OpenAI-compatible fields; workspace paths and session identifiers are included only in the extension's local system-message context, not as backend-specific request fields.
 
 ## Errors and security
 

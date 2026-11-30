@@ -126,7 +126,7 @@ export class ConfigService {
       this.lastInvalidUrlNotified = url;
       setImmediate(() => {
         this.deps.promptOpenSettings(
-          `ZombieCoder Mission Barisal: Invalid Server URL ${JSON.stringify(url)}. Open Settings to fix.`
+          `ZombieCoder: Invalid Server URL ${JSON.stringify(url)}. Open Settings to fix.`
         );
       });
     }
@@ -144,7 +144,7 @@ export class ConfigService {
     if (last?.output !== issue.output || last?.total !== issue.total) {
       this.lastOutputTokenAdjustmentNotified = { output: issue.output, total: issue.total };
       vscode.window.showWarningMessage(
-        `ZombieCoder Mission Barisal: 'defaultMaxOutputTokens' was >= 'defaultMaxTokens'. Adjusted to ${issue.adjusted} to avoid request errors.`
+        `ZombieCoder: 'defaultMaxOutputTokens' was >= 'defaultMaxTokens'. Adjusted to ${issue.adjusted} to avoid request errors.`
       );
     }
   }

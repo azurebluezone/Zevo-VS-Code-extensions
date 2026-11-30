@@ -1,6 +1,6 @@
-# ZombieCoder — Mission Barisal
+# ZombieCoder
 
-A Visual Studio Code language-model provider that connects Copilot Chat to an OpenAI-compatible inference server configured by the user.
+ZombieCoder is a Visual Studio Code language-model provider that connects Copilot Chat to the user's configured OpenAI-compatible inference backend. Mission Barisal can be used as that backend, but it is not the product identity.
 
 ![Version](https://img.shields.io/badge/version-2.0.0-4f46e5)
 ![VS Code](https://img.shields.io/badge/VS%20Code-1.120%2B-2563eb)
@@ -21,12 +21,12 @@ A Visual Studio Code language-model provider that connects Copilot Chat to an Op
 
 ## Configure
 
-1. Open **Settings** in VS Code and search for **ZombieCoder Mission Barisal**.
+1. Open **Settings** in VS Code and search for **ZombieCoder**.
 2. Set **Server URL** to the full `http://` or `https://` URL of your inference server. This setting is required; there is no built-in endpoint or automatic local-server fallback.
 3. Set an API key if the server requires one. The key is held in VS Code SecretStorage.
-4. In Copilot Chat, open the model picker, manage providers, and select **Mission Barisal**.
+4. In Copilot Chat, open the model picker, manage providers, and select **ZombieCoder**.
 
-The extension uses only the configured `serverUrl` for model, chat, discovery, workspace registration, and MCP requests. If the server cannot be reached, the extension reports the connection error rather than trying a different host. Set the URL in User or Workspace settings; the Configure Server command can help enter it.
+The extension uses only the configured `serverUrl` for model, chat, discovery, and optional MCP requests. The extension owns prompt sanitation, ZombieCoder persona, local SSOT/syllabus/memory, workspace context, and response validation. Workspace paths and session identifiers are not sent as backend-specific chat fields, and no workspace registration or directory-selection command is used. If the server cannot be reached, the extension reports the connection error rather than trying a different host. HTTPS uses the VS Code host's standard TLS stack; configure any required network proxy in the environment hosting VS Code. Set the URL in User or Workspace settings; the Configure Server command can help enter it.
 
 ## Settings
 

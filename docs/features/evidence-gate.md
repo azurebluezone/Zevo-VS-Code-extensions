@@ -1,12 +1,12 @@
 # Evidence Gate
 
-The Evidence Gate is Mission Barisal's **Phase 3 proof-checker** (implemented in
+The Evidence Gate is ZombieCoder's **response proof-checker** (implemented in
 `src/mission/evidenceGate.ts`). It reviews every agent/assistant response before
 it is handed back to the user and decides whether claims need proof.
 
 ## Why it exists
 
-Mission Barisal's core rule is: *"First Evidence, Then Conclusion. First Truth,
+ZombieCoder's core rule is: *"First Evidence, Then Conclusion. First Truth,
 Then Confidence."* An assistant that claims "I fixed the bug" without showing the
 fix is not useful — the gate ensures claims are backed by verifiable evidence:
 file references, line numbers, test output, or quoted code.

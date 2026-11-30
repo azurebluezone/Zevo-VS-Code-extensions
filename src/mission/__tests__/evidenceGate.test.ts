@@ -121,6 +121,11 @@ describe('EvidenceGate — Phase 3 proof gate', () => {
         assert.equal(verdict.passed, true);
     });
 
+    test('reports an unverified claim without exposing a replacement message', () => {
+        const verdict = new EvidenceGate().evaluate('I changed the project and it is definitely fixed now, trust me.');
+        assert.equal(verdict.passed, false);
+    });
+
     test('honors custom extra patterns', () => {
         const gate = new EvidenceGate({ extraPatterns: [/\bFIXED-\d+\b/] });
         const verdict = gate.evaluate('This resolves ticket FIXED-42 in the pipeline.');
@@ -129,8 +134,8 @@ describe('EvidenceGate — Phase 3 proof gate', () => {
     });
 });
 
-describe('GatedStreamReporter — buffered flush', () => {
-    test('flushes buffered text when evidence passes', () => {
+describe('GatedStreamReporter — transparent streaming with evidence checks', () => {
+    test('forwards text immediately when evidence passes', () => {
         const { reporter, texts } = makeReporter();
         const gate = new EvidenceGate();
         const gated = new GatedStreamReporter(reporter, gate, () => { /* no-op */ });
@@ -138,8 +143,6 @@ describe('GatedStreamReporter — buffered flush', () => {
         gated.reportText('The fix is in ');
         gated.reportText('src/api/client.ts:245');
         gated.reportText('. Tests pass: 424/424.');
-        gated.flush();
-
         assert.deepEqual(texts, [
             'The fix is in ',
             'src/api/client.ts:245',
@@ -147,21 +150,20 @@ describe('GatedStreamReporter — buffered flush', () => {
         ]);
     });
 
-    test('replaces text with truth message when evidence fails', () => {
+    test('preserves unverified text immediately instead of replacing it', () => {
         const { reporter, texts } = makeReporter();
         const gate = new EvidenceGate();
         const gated = new GatedStreamReporter(reporter, gate, () => { /* no-op */ });
 
-        gated.reportText(
+        const original =
             'I fixed the streaming bug in the architecture, but I provided no verifiable ' +
             'grounding, no file references, no test output and no quotes anywhere in this ' +
-            'response, so the evidence gate should replace it with the truth message.'
-        );
-        gated.flush();
+            'response, so the evidence check should report uncertainty without hiding it.';
+        gated.reportText(original);
 
-        assert.equal(texts.length, 1);
-        assert.equal(texts[0].includes('প্রমাণ ছাড়া রেসপন্স'), true);
-        assert.equal(texts[0].includes('no verifiable'), true);
+        assert.deepEqual(texts, [original]);
+        gated.flush();
+        assert.deepEqual(texts, [original]);
     });
 
     test('forwards thinking and tool calls immediately (not gated)', () => {
@@ -183,16 +185,17 @@ describe('GatedStreamReporter — buffered flush', () => {
         assert.equal(toolCalls, 1);
     });
 
-    test('flush is idempotent', () => {
+    test('evidence check does not duplicate streamed text', () => {
         const { reporter, texts } = makeReporter();
         const gate = new EvidenceGate();
         const gated = new GatedStreamReporter(reporter, gate, () => { /* no-op */ });
 
         gated.reportText('src/foo.ts:10 has the answer. 5 tests pass.');
+        assert.equal(texts.length, 1);
         gated.flush();
         gated.flush();
 
-        // The second flush is guarded — the text is forwarded exactly once.
+        // The response was emitted once before the advisory check.
         assert.equal(texts.length, 1);
         assert.equal(texts[0], 'src/foo.ts:10 has the answer. 5 tests pass.');
     });

@@ -1,6 +1,6 @@
 # Configuration
 
-All settings use the `zombiecoder.mission-barisal` prefix. Open VS Code Settings and search for **ZombieCoder Mission Barisal**, or edit `settings.json`.
+All settings use the `zombiecoder.mission-barisal` prefix. Open VS Code Settings and search for **ZombieCoder**, or edit `settings.json`.
 
 ## Connection
 

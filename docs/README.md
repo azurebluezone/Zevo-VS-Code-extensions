@@ -1,6 +1,6 @@
 # Documentation
 
-Project documentation for ZombieCoder — Mission Barisal.
+Project documentation for the ZombieCoder VS Code extension and its configurable OpenAI-compatible inference backend.
 
 - [Configuration](usage/configuration.md)
 - [Commands](usage/commands.md)

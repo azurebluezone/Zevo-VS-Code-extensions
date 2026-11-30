@@ -15,7 +15,7 @@ export async function resetAllCommand(deps: ResetDeps): Promise<void> {
   await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: 'ZombieCoder Mission Barisal — Resetting extension state...',
+      title: 'ZombieCoder — Resetting extension state...',
       cancellable: false,
     },
     async (progress) => {
@@ -26,7 +26,7 @@ export async function resetAllCommand(deps: ResetDeps): Promise<void> {
       progress.report({ message: 'Connecting to the configured server...' });
       await refreshStatusBar();
       vscode.window.showInformationMessage(
-        'ZombieCoder Mission Barisal: Extension state reset. The configured server was not restarted.'
+        'ZombieCoder: Extension state reset. The configured server was not restarted.'
       );
     }
   );

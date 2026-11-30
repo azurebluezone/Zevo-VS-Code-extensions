@@ -6,34 +6,53 @@ import { MissionContext } from '../missionManager';
 function makeContext(overrides?: Partial<MissionContext>): MissionContext {
     return {
         workspaceRoot: '/tmp/ws',
-        sessionId: 'ws-test-session',
         ssot: '# SSOT\nproject: demo',
         syllabus: '# Syllabus\nrules here',
         memorySummary: '- [2026-08-05] agent: summary',
-        mcpTools: '**Default MCP (Mission Barisal server):**\n- `read_file` — Read a file',
+        mcpTools: '**Configured server MCP:**\n- `read_file` — Read a file',
         ...overrides,
     };
 }
 
-describe('contextBuilder — minimal system prompt', () => {
-    test('system message contains identity persona', () => {
+describe('contextBuilder — ZombieCoder workspace context', () => {
+    test('system message identifies ZombieCoder and the configured backend role', () => {
         const message = buildMissionSystemMessage(makeContext());
-        assert.ok(message.includes('Mission Barisal agent'));
-        assert.ok(message.includes('ZombieCoder'));
+        assert.ok(message.includes('ZombieCoder Dev Agent'));
+        assert.ok(message.includes('Mission Barisal কেবল configured OpenAI-compatible inference backend'));
+        assert.ok(!message.includes('Mission Barisal agent'));
     });
 
-    test('system message contains constraints section', () => {
-        const message = buildMissionSystemMessage(makeContext());
-        assert.ok(message.includes('## CONSTRAINTS'));
-        assert.ok(message.includes('Bengali'));
+    test('shares only the workspace folder name with bounded project context', () => {
+        const message = buildMissionSystemMessage(makeContext({ workspaceRoot: '/private/home/alice/project-x' }));
+        assert.ok(message.includes('Workspace: project-x'));
+        assert.ok(!message.includes('/private/home/alice'));
     });
 
-    test('system message does NOT include SSOT, Memory, or MCP tools', () => {
+    test('redacts absolute workspace paths from generated context files', () => {
+        const message = buildMissionSystemMessage(makeContext({
+            workspaceRoot: '/private/home/alice/project-x',
+            ssot: 'Project root: /private/home/alice/project-x',
+        }));
+        assert.ok(message.includes('Workspace: project-x'));
+        assert.ok(message.includes('Project root: project-x'));
+        assert.ok(!message.includes('/private/home/alice'));
+    });
+
+    test('system message includes bounded extension-owned project context and MCP tools', () => {
         const message = buildMissionSystemMessage(makeContext());
-        assert.ok(!message.includes('## TOOLS'));
-        assert.ok(!message.includes('## MEMORY'));
-        assert.ok(!message.includes('## RULES'));
-        assert.ok(!message.includes('read_file'));
+        assert.ok(message.includes('## WORKSPACE CONTEXT'));
+        assert.ok(message.includes('## SSOT'));
+        assert.ok(message.includes('project: demo'));
+        assert.ok(message.includes('## Syllabus'));
+        assert.ok(message.includes('## Recent Memory'));
+        assert.ok(message.includes('## Available MCP Tools'));
+        assert.ok(message.includes('read_file'));
+    });
+
+    test('large local context sections are bounded', () => {
+        const message = buildMissionSystemMessage(makeContext({ ssot: 'x'.repeat(20_000) }));
+        assert.ok(message.includes('[Context truncated by ZombieCoder]'));
+        assert.ok(message.length < 30_000);
     });
 
     test('buildSystemMessage returns undefined without a mission context', () => {
@@ -45,7 +64,7 @@ describe('contextBuilder — minimal system prompt', () => {
         assert.ok(msg);
         assert.equal(msg?.role, 'system');
         assert.equal(typeof msg?.content, 'string');
-        assert.ok(String(msg?.content).includes('Mission Barisal agent'));
+        assert.ok(String(msg?.content).includes('ZombieCoder Dev Agent'));
     });
 
     test('custom persona is used when provided', () => {

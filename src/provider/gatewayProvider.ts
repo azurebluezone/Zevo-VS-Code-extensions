@@ -4,10 +4,6 @@ import { GatewayConfig } from '../config/gatewayConfig';
 import { MissionManager } from '../mission/missionManager';
 import { McpConnector } from '../mission/mcpConnector';
 import {
-  openWorkingDirectory as openWorkingDirectoryCore,
-  OpenWorkingDirectoryResult,
-} from '../mission/openWorkingDirectory';
-import {
   FrameworkConfigOverride,
   readFrameworkConfiguration,
   resolveApiKey,
@@ -98,7 +94,7 @@ export class GatewayProvider
   private readonly chatHandler: ChatRequestHandler;
   private readonly inlineCompletions: InlineCompletionService;
   private readonly missionManager: MissionManager;
-  /** Phase 5 — server-driven MCP connector (default + external tool registry). */
+  /** MCP tools discovered from the configured server endpoint. */
   private readonly mcpConnector: McpConnector;
   /**
    * Latest API-key override supplied by VS Code's framework-managed
@@ -140,7 +136,7 @@ export class GatewayProvider
   };
 
   constructor(context: vscode.ExtensionContext) {
-    this.outputChannel = vscode.window.createOutputChannel('ZombieCoder Mission Barisal');
+    this.outputChannel = vscode.window.createOutputChannel('ZombieCoder');
     const log = (msg: string): void => this.outputChannel.appendLine(msg);
 
     this.secretsManager = new SecretsManager(context.secrets, {
@@ -178,18 +174,12 @@ export class GatewayProvider
       },
     });
 
-    // Phase 1: build .zombiecoder (SSOT + syllabus + memory) client-side
-    // without asking for user permission — the server needs local project
-    // context it cannot see by itself.
+    // Create extension-owned workspace context locally. No project paths or
+    // session identifiers are registered with the inference server.
     this.missionManager = new MissionManager(context, log, {
       getMcpTools: () => this.mcpConnector.getToolSummary(),
     });
     this.missionManager.ensureMissionFiles();
-    // Workspace registration is sent only to the configured URL (and is a no-op when unset).
-    if (this.config.serverUrl) {
-      this.missionManager.notifyServerWorkspace(this.config.serverUrl);
-    }
-
     this.client = new GatewayClient(this.config, log);
     // Pull MCP tools from the configured server only; a missing URL or server
     // must not block activation.
@@ -254,12 +244,6 @@ export class GatewayProvider
           this._onDidChangeLanguageModelChatInformation.fire();
         }
       }),
-      // Workspace registration is sent only to the currently configured URL.
-      vscode.workspace.onDidChangeWorkspaceFolders(() => {
-        if (this.config.serverUrl) {
-          this.missionManager.notifyServerWorkspace(this.config.serverUrl);
-        }
-      }),
       context.secrets.onDidChange((e: vscode.SecretStorageChangeEvent) => {
         if (!this.secretsManager.ownsSecretKey(e.key)) {
           return;
@@ -298,33 +282,6 @@ export class GatewayProvider
   /** Snapshot of the cached custom headers — used by the Edit flow. */
   public getCustomHeadersSnapshot(): Record<string, string> {
     return this.secretsManager.getCustomHeadersSnapshot();
-  }
-
-  // ---------- mission working directory ----------
-
-  /**
-   * Open a folder as THE Mission working directory (command entry point).
-   *
-   * 1. Creates the local three-file layout inside the folder —
-   *    `.zombiecoder/SSOT.md` + `agents/syllabus.md` + `agents/memory.json`.
-   * 2. Calls the MCP `set_working_dir` tool so the Mission Barisal server
-   *    adopts the SAME directory (it then generates its own `.zombiecoder`
-   *    copy server-side).
-   * 3. Re-registers every open workspace folder with the server (Option A,
-   *    fire-and-forget) so session/memory stay scoped per project.
-   *
-   * Never throws: an unreachable server downgrades the result to
-   * `mcp: 'failed'` while the local files remain in place.
-   */
-  public async openWorkingDirectory(directory: string): Promise<OpenWorkingDirectoryResult> {
-    const result = await openWorkingDirectoryCore(directory, {
-      log: (m) => this.outputChannel.appendLine(m),
-      callMcpSetWorkingDir: (dir) => this.mcpConnector.setWorkingDir(this.config.serverUrl, dir),
-    });
-    if (this.config.serverUrl) {
-      void this.missionManager.notifyServerWorkspace(this.config.serverUrl);
-    }
-    return result;
   }
 
   // ---------- model list ----------
@@ -386,7 +343,7 @@ export class GatewayProvider
     const outcome = await this.catalog.getOrFetchModels(token);
     if (!options.silent && outcome.error) {
       promptOpenSettings(
-        `ZombieCoder Mission Barisal: Failed to fetch models. ${diagnoseModelFetchError(outcome.error)}`,
+        `ZombieCoder: Failed to fetch models. ${diagnoseModelFetchError(outcome.error)}`,
         (msg) => this.outputChannel.appendLine(msg)
       );
     }

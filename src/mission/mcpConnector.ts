@@ -10,8 +10,6 @@
  *   4. `tools/call`          → invoke a tool through the server (`callTool()`):
  *      sends `{jsonrpc, id, method:'tools/call', params:{name, arguments}}`
  *      using HTTP POST to the configured server's `/mcp` endpoint.
- *      `setWorkingDir()` is a thin wrapper around `callTool('set_working_dir')`
- *      so the server can auto-generate `.zombiecoder/SSOT.md` + `syllabus.md`.
  *
  * Tool definitions returned by the configured MCP endpoint are normalized
  * into `McpToolDefinition` records for the provider.
@@ -192,8 +190,8 @@ export class McpConnector {
     }
 
     /**
-     * Plain-text summary injected into the agent system message so every
-     * Mission Barisal agent KNOWS which MCP tools exist — no wandering.
+     * Plain-text summary injected into the ZombieCoder system message so
+     * the backend can see the configured server's MCP tools.
      * Tools are listed under the configured server header.
      */
     public getToolSummary(): string {
@@ -227,10 +225,7 @@ export class McpConnector {
         return result;
     }
     /**
-     * Invoke an MCP tool through the server (`tools/call`). This is
-     * what lets agents call `write_file`, `read_file`, `terminal`,
-     * `set_working_dir`, etc. directly through the extension instead
-     * of falling back to a local shell.
+     * Invoke an MCP tool through the configured server (`tools/call`).
      *
      * Uses HTTP POST to the MCP endpoint of the configured server URL.
      */
@@ -245,15 +240,6 @@ export class McpConnector {
             throw new Error('No valid configured server URL is available for MCP.');
         }
         return this.httpMcpCall(mcpUrl, name, args, timeoutMs);
-    }
-
-    /**
-     * Set the Mission Barisal server's working directory so it
-     * auto-generates `.zombiecoder/SSOT.md` + `syllabus.md` inside
-     * the folder. Called when the user opens a new workspace folder.
-     */
-    public async setWorkingDir(serverUrl: string, directory: string): Promise<unknown> {
-        return this.callTool(serverUrl, 'set_working_dir', { directory });
     }
 
     private async httpMcpCall(

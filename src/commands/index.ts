@@ -3,7 +3,6 @@ import { GatewayProvider } from '../provider/gatewayProvider';
 import { StatusBarManager } from '../status/statusBarManager';
 import { configureServerFlow } from './configureServer';
 import { editCustomHeadersFlow } from './customHeaders';
-import { openWorkingDirectoryFlow } from './openWorkingDirectory';
 import { resetAllCommand } from './resetAll';
 
 /**
@@ -17,7 +16,7 @@ export function registerCommands(
   statusManager: StatusBarManager,
   refreshStatusBar: () => Promise<void>
 ): void {
-  const outputChannel = vscode.window.createOutputChannel('ZombieCoder Mission Barisal');
+  const outputChannel = vscode.window.createOutputChannel('ZombieCoder');
 
   context.subscriptions.push(
     outputChannel,
@@ -42,18 +41,18 @@ export function registerCommands(
           if (models.length > 0) {
             statusManager.setIdle(models.map((m) => m.id));
             vscode.window.showInformationMessage(
-              `ZombieCoder Mission Barisal: Successfully connected! Found ${models.length} model(s): ${models.map((m) => m.name).join(', ')}`
+              `ZombieCoder: Successfully connected! Found ${models.length} model(s): ${models.map((m) => m.name).join(', ')}`
             );
           } else {
             statusManager.setNoModels();
             vscode.window.showWarningMessage(
-              'ZombieCoder Mission Barisal: Connected but no models found.'
+              'ZombieCoder: Connected but no models found.'
             );
           }
         } catch (error) {
           statusManager.setError(error instanceof Error ? error.message : String(error));
           vscode.window.showErrorMessage(
-            `ZombieCoder Mission Barisal: Connection test failed. ${error instanceof Error ? error.message : String(error)}`
+            `ZombieCoder: Connection test failed. ${error instanceof Error ? error.message : String(error)}`
           );
         } finally {
           cts.dispose();
@@ -94,19 +93,6 @@ export function registerCommands(
         provider.invalidateModelCache();
         provider.refreshModels();
         await refreshStatusBar();
-      }
-    ),
-
-    // 🧭 Open Mission Working Directory — pick a folder, make it the working
-    // directory, create .zombiecoder (SSOT + syllabus + memory) and tell the
-    // server over MCP (`set_working_dir`) to adopt the same folder.
-    vscode.commands.registerCommand(
-      'zombiecoder.mission-barisal.openWorkingDirectory',
-      async () => {
-        await openWorkingDirectoryFlow({
-          provider,
-          log: (m) => outputChannel.appendLine(m),
-        });
       }
     ),
 

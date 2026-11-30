@@ -2,7 +2,7 @@
 
 ## From a `.vsix` file (recommended for this release)
 
-1. Download `zombiecoder-mission-barisal-2.0.0.vsix`.
+1. Download the ZombieCoder `2.0.0` VSIX package.
 2. Open VS Code.
 3. Open the Command Palette: `Ctrl+Shift+P` (Windows/Linux) or `Cmd+Shift+P` (macOS).
 4. Run **Extensions: Install from VSIX...**.
@@ -12,7 +12,7 @@
 ## From the Marketplace (when published)
 
 1. Open the Extensions view: `Ctrl+Shift+X` / `Cmd+Shift+X`.
-2. Search for **"ZombieCoder Mission Barisal"**.
+2. Search for **"ZombieCoder"**.
 3. Click **Install**.
 
 ## Prerequisites
@@ -20,14 +20,14 @@
 - **VS Code** 1.120.0 or later.
 - **GitHub Copilot** extension installed and signed in.
 - An **inference server** running an OpenAI-compatible API
-  (vLLM, Ollama, llama.cpp, LocalAI, LiteLLM, or the Mission Barisal 7-agent server).
+  (vLLM, Ollama, llama.cpp, LocalAI, LiteLLM, or Mission Barisal when configured as the backend).
 
 ## Verify installation
 
 1. Open GitHub Copilot Chat (`Ctrl+Alt+I` / `Cmd+Alt+I`).
 2. Click the model selector at the bottom.
 3. Click **Manage Models...**.
-4. The **Mission Barisal** provider should appear in the list.
+4. The **ZombieCoder** provider should appear in the list.
 
 ## Update
 
@@ -36,5 +36,5 @@
 
 ## Uninstall
 
-Extensions view → right-click **ZombieCoder — Mission Barisal** → **Uninstall**,
+Extensions view → right-click **ZombieCoder** → **Uninstall**,
 then reload. Settings remain in your `settings.json` until you remove them.

@@ -1,7 +1,7 @@
 {
   "name": "zombiecoder-mission-barisal",
-  "displayName": "ZombieCoder — Mission Barisal",
-  "description": "Connect GitHub Copilot Chat to the OpenAI-compatible inference server configured in VS Code settings, with streaming, tool calling and safe context budgeting.",
+  "displayName": "ZombieCoder",
+  "description": "Bring your configured OpenAI-compatible inference backend to VS Code Chat, with extension-managed project context, tool calling and response validation.",
   "version": "2.0.0",
   "author": "Sahon Srabon (Developer Zone)",
   "publisher": "zombiecoder",
@@ -53,7 +53,7 @@
     "languageModelChatProviders": [
       {
         "vendor": "zombiecoder-mission-barisal",
-        "displayName": "Mission Barisal",
+        "displayName": "ZombieCoder",
         "configuration": {
           "properties": {
             "apiKey": {
@@ -70,41 +70,36 @@
       {
         "command": "zombiecoder.mission-barisal.manage",
         "title": "Configure Server",
-        "category": "ZombieCoder Mission Barisal"
+        "category": "ZombieCoder"
       },
       {
         "command": "zombiecoder.mission-barisal.testConnection",
         "title": "Test Server Connection",
-        "category": "ZombieCoder Mission Barisal"
+        "category": "ZombieCoder"
       },
       {
         "command": "zombiecoder.mission-barisal.refreshModels",
         "title": "Refresh Models",
-        "category": "ZombieCoder Mission Barisal"
+        "category": "ZombieCoder"
       },
       {
         "command": "zombiecoder.mission-barisal.editCustomHeaders",
         "title": "Edit Custom Headers",
-        "category": "ZombieCoder Mission Barisal"
+        "category": "ZombieCoder"
       },
       {
         "command": "zombiecoder.mission-barisal.showOutput",
         "title": "Show Output Log",
-        "category": "ZombieCoder Mission Barisal"
+        "category": "ZombieCoder"
       },
       {
         "command": "zombiecoder.mission-barisal.resetAll",
         "title": "Reset Extension State + Reconnect",
-        "category": "ZombieCoder Mission Barisal"
-      },
-      {
-        "command": "zombiecoder.mission-barisal.openWorkingDirectory",
-        "title": "Open Mission Working Directory (SSOT + Syllabus + Memory)",
-        "category": "ZombieCoder Mission Barisal"
+        "category": "ZombieCoder"
       }
     ],
     "configuration": {
-      "title": "ZombieCoder Mission Barisal",
+      "title": "ZombieCoder",
       "properties": {
         "zombiecoder.mission-barisal.serverUrl": {
           "type": "string",
@@ -116,7 +111,7 @@
           "type": "string",
           "default": "",
           "description": "Deprecated. Use the 'Configure Server' command to store the API key in VS Code's secret storage. Any value entered here is migrated and cleared on extension activation.",
-          "deprecationMessage": "API keys are now stored in VS Code's secret storage. Use the 'ZombieCoder Mission Barisal: Configure Server' command to set the API key.",
+          "deprecationMessage": "API keys are now stored in VS Code's secret storage. Use the 'ZombieCoder: Configure Server' command to set the API key.",
           "order": 2
         },
         "zombiecoder.mission-barisal.requestTimeout": {
@@ -178,7 +173,7 @@
             "type": "string"
           },
           "description": "Deprecated. Use the 'Edit Custom Headers' command to store headers in VS Code's secret storage. Any value entered here is migrated and cleared on extension activation.",
-          "deprecationMessage": "Custom headers (which may carry credentials such as 'Authorization') are now stored in VS Code's secret storage. Use the 'ZombieCoder Mission Barisal: Edit Custom Headers' command.",
+          "deprecationMessage": "Custom headers (which may carry credentials such as 'Authorization') are now stored in VS Code's secret storage. Use the 'ZombieCoder: Edit Custom Headers' command.",
           "order": 11
         },
         "zombiecoder.mission-barisal.extraModelOptions": {

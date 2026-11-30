@@ -2,7 +2,9 @@
 
 The VS Code setting `zombiecoder.mission-barisal.serverUrl` is the only server endpoint used by this extension. The setting must contain an explicit `http://` or `https://` URL. There is no hardcoded host, automatic loopback/UDS discovery, second MCP URL, or offline fallback.
 
-All model, chat, model-metadata discovery, workspace registration, and MCP requests are derived from that configured URL. A failed connection is reported against the configured URL and is never retried against a different host. Streaming uses HTTP(S) with server-sent events (SSE) when the server supports it; SSE is a response format, not a separate server endpoint.
+Model, chat, and model-metadata discovery requests are derived from that configured URL. Optional MCP requests use its `/mcp` endpoint. The extension does not register workspace paths with the backend or send workspace/session fields outside standard chat messages. A failed connection is reported against the configured URL and is never retried against a different host. Streaming uses HTTP(S) with server-sent events (SSE) when the server supports it; SSE is a response format, not a separate server endpoint.
+
+HTTPS/TLS uses Node/VS Code's standard TLS handling. Any required proxy must be configured in the environment hosting VS Code; the extension does not silently switch transports or hosts.
 
 ## URL normalization
 

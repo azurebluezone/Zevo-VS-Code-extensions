@@ -29,7 +29,7 @@ export function promptOpenSettings(message: string, log: Logger): void {
 function promptToolCallingError(log: Logger, showOutput: () => void): void {
   vscode.window
     .showErrorMessage(
-      `ZombieCoder Mission Barisal: Model failed to generate valid tool calls. This model may not support function calling. Check Output panel for details.`,
+      `ZombieCoder: Model failed to generate valid tool calls. This model may not support function calling. Check Output panel for details.`,
       'Open Output',
       'Disable Tool Calling'
     )
@@ -82,7 +82,7 @@ export function handleChatError(error: unknown, log: Logger, showOutput: () => v
     // reported window and the char/4 estimate drifted). Give the user an
     // actionable fix instead of the raw server body.
     promptOpenSettings(
-      `ZombieCoder Mission Barisal: Request exceeded the model's context window (server reports ${overflowContext} tokens). ` +
+      `ZombieCoder: Request exceeded the model's context window (server reports ${overflowContext} tokens). ` +
         `Retry the request — the gateway now budgets for this limit. If it recurs, set 'modelContextWindows' for this model to a value below ${overflowContext}.`,
       log
     );
@@ -95,7 +95,7 @@ export function handleChatError(error: unknown, log: Logger, showOutput: () => v
     promptToolCallingError(log, showOutput);
   } else {
     vscode.window.showErrorMessage(
-      `ZombieCoder Mission Barisal: Chat request failed. ${errorMessage}`
+      `ZombieCoder: Chat request failed. ${errorMessage}`
     );
   }
 

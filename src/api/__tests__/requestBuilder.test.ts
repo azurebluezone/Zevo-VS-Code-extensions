@@ -119,6 +119,17 @@ describe('buildChatRequest', () => {
     assert.equal(req.tool_choice, 'none');
   });
 
+  test('does not add non-standard workspace or session fields', () => {
+    const req = buildChatRequest({
+      model: 'm',
+      messages: [],
+      maxTokens: 10,
+      temperature: 0.5,
+    });
+    assert.equal(req.session_id, undefined);
+    assert.equal(req.workspace, undefined);
+  });
+
   test('strips extraOptions keys starting with underscore', () => {
     const req = buildChatRequest({
       model: 'm',

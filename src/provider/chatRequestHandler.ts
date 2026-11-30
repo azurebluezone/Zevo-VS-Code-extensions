@@ -203,7 +203,7 @@ interface ChatRequestHandlerDeps {
   onCompleted: (modelId: string, modelName: string, usage: TokenUsage | undefined) => void;
   /** Opens the extension's output channel (used by error prompts). */
   showOutput: () => void;
-  /** Optional Mission Barisal context provider (Phase 1/2 — SSOT + sanitizer). */
+  /** Optional ZombieCoder context provider (local SSOT + prompt sanitizer). */
   getMissionContext?: () => MissionContext | undefined;
   /** Append a memory entry after successful chat request. */
   appendMemory?: (agent: string, summary: string) => void;
@@ -223,9 +223,8 @@ export class ChatRequestHandler {
 
   /**
    * Phase 2 pipeline: strip the Microsoft/Copilot middleman system prompt
-   * (dālāli) so Mission Barisal agents only ever see the user's real input,
-   * then prepend a clean Mission Barisal system message carrying the local
-   * SSOT, syllabus and session memory.
+   * (dālāli) so the backend receives the user's actual conversation, then
+   * prepend the ZombieCoder persona and extension-owned workspace context.
    *
    * `missionContext` is captured once per request by {@link handle} so the
    * .zombiecoder files are not re-read on every retry attempt.
@@ -491,11 +490,6 @@ export class ChatRequestHandler {
         tools: filteredTools,
         toolChoice: hasTools ? this.mapToolChoice(options.toolMode) : undefined,
         parallelToolCalls: hasTools ? config.parallelToolCalling : undefined,
-        // Per-project isolation: the same project always uses the same stable
-        // session id + workspace path, so the server scopes memory/syllabus
-        // to this project's .zombiecoder folder (no cross-project mixing).
-        sessionId: missionContext?.sessionId,
-        workspace: missionContext?.workspaceRoot,
         extraOptions: {
           ...discoveredSamplerOptions(discovered),
           ...config.extraModelOptions,
@@ -512,7 +506,7 @@ export class ChatRequestHandler {
 
       this.logRequest(config, requestOptions);
 
-      // Phase 3: when Mission Barisal mode is active, wrap the stream reporter
+      // When ZombieCoder context is active, wrap the stream reporter
       // in the evidence gate. Text parts are buffered until the stream ends,
       // then flushed either as the proven response or as an honest
       // "no proof" message (syllabus 8.6). Thinking/tool calls stream live.
@@ -885,7 +879,7 @@ export class ChatRequestHandler {
       `I was unable to generate a response. ${errorHint}\n\n` +
       `Diagnostic info:\n- Model: ${model.id}\n- Tools provided: ${toolCount}\n` +
       `- Estimated input tokens: ${inputTokenCount}\n- Context limit: ${modelMaxContext}\n\n` +
-      `Check the "ZombieCoder Mission Barisal" output panel for detailed logs.`;
+      `Check the "ZombieCoder" output panel for detailed logs.`;
 
     progress.report(new vscode.LanguageModelTextPart(errorMessage));
   }

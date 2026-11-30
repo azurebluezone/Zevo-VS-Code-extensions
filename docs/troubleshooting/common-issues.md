@@ -6,9 +6,9 @@
 2. Verify that server's model endpoint is reachable from the VS Code extension host and returns a compatible model list.
 3. If authentication is required, configure the API key using the Configure Server command.
 4. Run **Test Server Connection**, then **Refresh Models**.
-5. Inspect the **ZombieCoder Mission Barisal** Output channel.
+5. Inspect the **ZombieCoder** Output channel.
 
-The extension does not supply a default URL or try another host. A connection error is for the configured URL only.
+The extension does not supply a default URL or try another host. A connection error is for the configured URL only. The ZombieCoder extension manages local SSOT, syllabus, memory, persona, and response checks; Mission Barisal, if used, is the configured backend.
 
 ## Connection refused, timeout or TLS error
 

@@ -4,10 +4,7 @@
  * Walks the workspace (bounded depth, skipping vendored/build output) and
  * tallies source files by language. The resulting footprint is written into
  * `.zombiecoder/agents/syllabus.md` as a "Workspace Footprint" section so
- * agents can immediately see which languages the project uses without
- * re-scanning the filesystem.
- *
- * Phase 1 — Mission Foundation.
+ * the configured inference backend can see which languages the project uses.
  */
 
 import * as fs from 'fs';
@@ -134,21 +131,21 @@ export class FootprintScanner {
             const baseSyllabus = `# Agent Syllabus — ${path.basename(this.workspaceRoot)}
 
 ## Core Rules
-1. Follow the Mission Barisal persona exactly.
+1. Follow the ZombieCoder persona in the system context.
 2. Reference SSOT for project context.
-3. If data is missing, say "এই মুহূর্তে আমার কাছে এই তথ্যগুলো নাই।"
-4. Code in professional English; chat in Bengali (Barishali style).
-5. Provide evidence for every claim. No evidence → say "আমার কাছে প্রমাণ নেই."
-6. Never guess — search the web if SSOT/Memory lacks the answer.
+3. If data is missing, state clearly that it is unknown or unverified.
+4. Keep code and technical identifiers in English; communicate naturally in Bengali.
+5. Ground project-specific claims in workspace evidence when available.
+6. Never guess or claim to have searched the web unless that tool was used.
 
 ## Identity
-- You are a Mission Barisal agent, NOT a generic assistant.
-- Part of the ZombieCoder multi-agent platform.
-- Owner: Sahon Srabon (Barisal, Bangladesh).
+- You are the ZombieCoder assistant in VS Code.
+- Mission Barisal, when used, is only the configured inference backend.
+- SSOT, syllabus and memory are managed locally by the ZombieCoder extension.
 
 ## Constraints
-- If you lack data AND web search fails, stop and say so.
-- Never break character or pretend to be another assistant.
+- If required information is missing, state what is unknown; do not invent a web search.
+- Do not claim another product or backend identity.
 `;
             try {
                 fs.mkdirSync(path.dirname(syllabusPath), { recursive: true });
@@ -183,7 +180,7 @@ export class FootprintScanner {
 
             const newSection = `${sectionMarker}
 
-Auto-detected from the active workspace by the extension (Phase 1 footprint scanner):
+Auto-detected from the active workspace by the ZombieCoder extension:
 
 | Language | File Count | Sample Files |
 |----------|-----------|--------------|

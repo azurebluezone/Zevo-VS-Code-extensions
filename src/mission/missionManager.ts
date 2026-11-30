@@ -1,18 +1,13 @@
 /**
- * MissionManager — orchestrates the client-side Mission Barisal system.
+ * MissionManager — maintains extension-owned ZombieCoder workspace context.
  *
- * On activation it silently (no user permission) creates the three-file
- * memory layout (SSOT.md + syllabus.md + memory.json), starts the workspace
- * watcher for runtime SSOT updates, and exposes the assembled Mission
- * context consumed by the Phase 2 context builder.
- *
- * Phase 1 — Mission Foundation.
+ * It creates local SSOT/syllabus/memory files, watches project changes, and
+ * exposes bounded context to the request builder.
  */
 
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import { createHash } from 'crypto';
 import { SsotManager } from './ssotManager';
 import { WorkspaceWatcher } from './workspaceWatcher';
 import { FootprintScanner } from './footprintScanner';
@@ -20,19 +15,12 @@ import { MemoryManager } from './memoryManager';
 
 export interface MissionContext {
     workspaceRoot: string;
-    /**
-     * Stable per-workspace session id derived from the workspace root path
-     * (SHA-256 of the normalized path). The same project folder always yields
-     * the same id on Windows and Linux — so opening a project 10 days later
-     * reuses its session, memory and syllabus on the server.
-     */
-    sessionId: string;
     ssot: string;
     syllabus: string;
     memorySummary: string;
     /**
-     * Phase 5 — plain-text list of known MCP tools (default + external).
-     * Injected into the agent system message so agents know every tool
+     * Plain-text list of tools returned by the configured MCP endpoint.
+     * Injected into the system message so the model knows the available tools
      * instead of wandering.
      */
     mcpTools: string;
@@ -53,7 +41,6 @@ export class MissionManager implements vscode.Disposable {
     private readonly memory: MemoryManager;
     private readonly log: (message: string) => void;
     private readonly deps: MissionManagerDeps;
-    private readonly sessionId: string;
     private initialized = false;
 
     constructor(
@@ -65,7 +52,6 @@ export class MissionManager implements vscode.Disposable {
         this.deps = deps ?? {};
         const workspaceRoot =
             vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? context.extensionUri.fsPath;
-        this.sessionId = computeWorkspaceSessionId(workspaceRoot);
         this.ssot = new SsotManager(workspaceRoot, log);
         this.watcher = new WorkspaceWatcher(this.ssot, log, () => {
             // New directory/file detected → refresh the workspace footprint so
@@ -89,88 +75,6 @@ export class MissionManager implements vscode.Disposable {
     public get workspaceRoot(): string {
         return this.ssot.rootDir;
     }
-
-    /**
-     * Stable per-workspace session id (see {@link MissionContext.sessionId}).
-     * Used as the server-side `session_id` so every project folder keeps its
-     * own session/memory/syllabus — no data mixing across projects.
-     */
-    public getSessionId(): string {
-        return this.sessionId;
-    }
-
-    /**
-     * Option A — register THIS workspace (and every other open workspace
-     * folder, multi-root aware) with the Mission Barisal server
-     * (POST /api/workspace) so the server auto-generates
-     * `.zombiecoder/SSOT.md` + `syllabus.md` INSIDE each project folder and
-     * scopes memory/sessions per project. Fire-and-forget: failures are
-     * logged, never thrown. Uses only the configured HTTP(S) server URL.
-     */
-    public async notifyServerWorkspace(serverUrl: string): Promise<void> {
-        try {
-            let parsedUrl: URL;
-            try {
-                parsedUrl = new URL(serverUrl);
-            } catch {
-                this.log('Workspace register skipped (invalid configured serverUrl)');
-                return;
-            }
-            if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-                this.log(`Workspace register skipped (non-HTTP serverUrl: ${serverUrl})`);
-                return;
-            }
-            // Register EVERY open workspace folder — so when the user opens
-            // two (or fifty) folders, each one gets its own server-scoped
-            // .zombiecoder (no data mixing, no "can't find the folder").
-            const folders = vscode.workspace.workspaceFolders ?? [];
-            const roots =
-                folders.length > 0
-                    ? folders.map((f) => f.uri.fsPath)
-                    : [this.workspaceRoot];
-            for (const root of roots) {
-                await this.registerWorkspace(serverUrl, root);
-            }
-        } catch (error) {
-            this.log(
-                `Workspace register skipped: ${error instanceof Error ? error.message : String(error)}`,
-            );
-        }
-    }
-
-    private async registerWorkspace(serverUrl: string, root: string): Promise<void> {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
-        try {
-            const sessionId = computeWorkspaceSessionId(root);
-            const res = await fetch(
-                `${serverUrl.replace(/\/+$/, '').replace(/\/(?:openai\/)?v1$/i, '')}/api/workspace`,
-                {
-                    method: 'POST',
-                    redirect: 'manual',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        workspacePath: root,
-                        xSessionId: sessionId,
-                        source: 'extension',
-                    }),
-                    signal: controller.signal,
-                },
-            );
-            if (!res.ok) {
-                this.log(
-                    `Workspace register failed (${root}): ${res.status} ${res.statusText}`,
-                );
-            } else {
-                this.log(
-                    `Workspace registered with server: ${root} (${sessionId})`,
-                );
-            }
-        } finally {
-            clearTimeout(timer);
-        }
-    }
-
     /**
      * Create `.zombiecoder/` (SSOT + syllabus + memory) client-side. Runs once
      * per extension activation. No user permission prompt on first run.
@@ -221,10 +125,9 @@ export class MissionManager implements vscode.Disposable {
 
     /** Assemble the context block injected as the clean system message. */
     public getMissionContext(): MissionContext {
-        // Multi-root aware: use the ACTIVE editor's folder so the agent
-        // context follows whichever project the user is actually working on.
+        // Multi-root aware: use the ACTIVE editor's folder so context follows
+        // whichever project the user is actually working on.
         const activeRoot = this.resolveActiveWorkspaceRoot();
-        const activeSessionId = computeWorkspaceSessionId(activeRoot);
 
         let syllabus = '';
         try {
@@ -280,8 +183,7 @@ export class MissionManager implements vscode.Disposable {
 
         return {
             workspaceRoot: activeRoot,
-            sessionId: activeSessionId,
-            ssot: ssot || this.ssot.readSSOT(),
+            ssot,
             syllabus,
             memorySummary,
             mcpTools: this.deps.getMcpTools?.() ?? '(MCP tools not synced yet)',
@@ -351,15 +253,4 @@ export class MissionManager implements vscode.Disposable {
     public dispose(): void {
         this.watcher.dispose();
     }
-}
-
-/**
- * Derive a stable, cross-platform session id from a workspace folder path.
- * The path is normalized and lowercased before hashing so the same folder
- * always yields the same id on Windows and Linux (no hardcoded separators).
- */
-function computeWorkspaceSessionId(workspaceRoot: string): string {
-    const normalized = path.normalize(workspaceRoot).toLowerCase();
-    const hash = createHash('sha256').update(normalized, 'utf8').digest('hex');
-    return 'ws-' + hash.slice(0, 16);
 }

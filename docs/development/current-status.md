@@ -5,26 +5,32 @@
 **Branch:** `main`  
 **Remote:** `https://github.com/azurebluezone/Zevo-VS-Code-extensions.git`
 
-## Completed
+## Product and routing
 
-- Initialized Git and pushed the project to the remote `main` branch. Latest implementation commit: `170ccd7732504da30bd704752d4808b56c205286` (`Require explicitly configured server endpoint`). The remote branch was verified to point at this commit.
-- The extension requires an explicit `http://` or `https://` value in `zombiecoder.mission-barisal.serverUrl`; an empty/invalid value does not select a guessed endpoint.
-- Removed automatic endpoint/transport fallback. HTTP redirects are not followed. Model/chat, metadata discovery, workspace registration and MCP calls use the configured server URL; MCP uses that server's `/mcp` endpoint, with no separate MCP URL.
-- Aligned `package.json` and `package-lock.json` version at `2.0.0`; added the supplied repository URL and standardized documentation.
-- Removed unused local diagrams/screenshots and redundant icon sizes; retained the manifest icon and the documentation needed for setup, development and troubleshooting.
-- Added `src/models/modelDisplay.ts` and `src/models/modelInfoBuilder.ts` for the model modules imported by the provider.
+- The user-facing product and VS Code provider display name are **ZombieCoder**. The compatibility-sensitive extension name, settings namespace, command IDs, and provider vendor ID remain unchanged.
+- ZombieCoder is the extension-side persona and context layer. Mission Barisal may be used as the configured OpenAI-compatible inference backend.
+- The extension requires an explicit HTTP(S) `zombiecoder.mission-barisal.serverUrl`. Empty/invalid values do not select another endpoint; redirects are not followed.
+- Model/chat and optional MCP requests use only the configured server. MCP uses that server's `/mcp` endpoint. The extension does not register workspace paths, send custom `workspace`/`session_id` chat fields, or offer a separate working-directory picker.
+- Workspace context is managed locally and bounded in the system message. Workspace folder names are shared instead of absolute paths, and absolute roots are redacted from generated SSOT/syllabus/memory context before transmission.
+- Evidence checks are advisory and do not buffer, delay, replace, or suppress responses. Normal request timeouts, cancellation, and legitimate debounces remain enabled.
 
-## Verification completed on this checkout
+## Latest local verification
 
-- `npm test`: **437 passed, 0 failed**.
+- `npm test`: **435 passed, 0 failed**.
 - `npm run test-compile`: passed.
 - `npm run lint`: passed.
 - `npm run esbuild`: passed.
-- `npm run package`: passed; produced `zombiecoder-mission-barisal-2.0.0.vsix` (77 files, about 204 KB).
-- `npm audit --omit=dev`: **0 production dependency vulnerabilities**.
-- The full development-dependency audit still reports **2 moderate findings** involving `@vscode/vsce` / `minimatch`. npm's suggested fix requires a major downgrade of `@vscode/vsce`; no forced downgrade was applied.
-- `git diff --check`: passed; local tree is clean after pushing.
+- `npm run package`: passed; produced `zombiecoder-mission-barisal-2.0.0.vsix` (77 files, about 203 KB).
+- `git diff --check` and JSON parsing for `package.json` / `package-lock.json`: passed.
+- `assets/icon-128.png`: verified as a 128×128 RGBA PNG.
 
-## Remaining scope
+## Dependency and external-test caveats
 
-Local verification and remote push are complete. Marketplace publication and end-to-end connectivity against a user's configured inference server were not performed in this environment.
+- `npm audit --omit=dev` previously reported zero production dependency vulnerabilities.
+- The full development dependency audit previously reported two moderate advisories involving `@vscode/vsce` / `minimatch`; no forced major downgrade was applied.
+- Marketplace publication and end-to-end connectivity against a user's configured inference server were not tested.
+- The optional `zc-extension` reference repository could not be inspected because the supplied URL returned 404.
+
+## Git status at time of this note
+
+The verified changes are committed and pushed to `main`; the remote branch was checked against the resulting commit.

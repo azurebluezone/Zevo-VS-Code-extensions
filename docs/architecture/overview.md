@@ -1,6 +1,6 @@
 # Architecture overview
 
-The extension registers a VS Code language-model provider. Model listing, chat, model metadata probes, workspace registration and MCP requests all use the user-configured `zombiecoder.mission-barisal.serverUrl` endpoint.
+The ZombieCoder extension registers a VS Code language-model provider. Model listing, chat, model metadata probes, and optional MCP requests use only the user-configured `zombiecoder.mission-barisal.serverUrl` endpoint. Mission Barisal may be deployed as the OpenAI-compatible backend, but the extension retains the product identity and owns local project context, persona, sanitation, memory and response validation.
 
 ```text
 VS Code / Copilot Chat
@@ -9,6 +9,10 @@ VS Code / Copilot Chat
 Language-model provider → request conversion / token budget → HTTP(S) client
         │
         └── only the endpoint configured in VS Code Settings
+
+ZombieCoder extension modules → local workspace SSOT / syllabus / memory
+                    │
+                    └── bounded context in standard OpenAI chat messages
 ```
 
 ## Main modules
@@ -21,6 +25,6 @@ Language-model provider → request conversion / token budget → HTTP(S) client
 | `src/chat/` | Message conversion, token budgeting, streaming and tool-call repair. |
 | `src/mission/` | Workspace context, MCP HTTP calls, memory and evidence/prompt helpers. |
 | `src/status/` | Status bar and connection information. |
-| `src/commands/` | Configure, refresh, reset and workspace commands. |
+| `src/commands/` | Configure, refresh and reset commands. |
 
 An empty/invalid URL does not select a fallback server. See [Server URL routing](transports.md).
