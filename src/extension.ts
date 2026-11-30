@@ -80,9 +80,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       .get<string>('serverUrl', '')
       .trim();
     if (!configuredUrl) {
-      statusManager.setError(
-        "No server URL configured. Set 'zombiecoder.mission-barisal.serverUrl' in VS Code Settings."
-      );
+      statusManager.setError('No inference server URL configured. Open ZombieCoder Settings to set one.');
       return;
     }
     const cts = new vscode.CancellationTokenSource();

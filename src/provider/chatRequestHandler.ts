@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { GatewayClient } from '../api/client';
 import { OpenAIChatCompletionRequest, OpenAIMessage } from '../api/types';
+import { selectCurrentTurnMessages } from '../chat/conversationWindow';
+import { summarizeUserPromptForMemory } from '../chat/requestSummary';
 import { buildChatRequest, OpenAIToolDefinition, ToolChoice } from '../api/requestBuilder';
 import { GatewayConfig } from '../config/gatewayConfig';
 import { buildSystemMessage } from '../mission/contextBuilder';
@@ -69,6 +71,7 @@ const TOOL_SELECTION_STOPWORDS = new Set([
   'has', 'had', 'please', 'help', 'need', 'want', 'get', 'make', 'let',
   'show', 'tell', 'find', 'check', 'see', 'use', 'using', 'used', 'via', 'by',
   'am', 'not', 'no', 'yes', 'ok', 'okay', 'please', 'thanks', 'thank', 'hi', 'hello',
+  'আমাদের', 'এখানে', 'এটা', 'ওটা', 'যেটা', 'কেন', 'কিভাবে', 'কীভাবে', 'করো', 'দেখো', 'দেখ', 'হচ্ছে',
 ]);
 
 function escapeRegExp(input: string): string {
@@ -232,6 +235,7 @@ export class ChatRequestHandler {
   private buildFinalMessages(
     rawMessages: OpenAIMessage[],
     missionContext: MissionContext | undefined,
+    userPrompt: string,
     log: (message: string) => void
   ): OpenAIMessage[] {
     const sanitized = sanitizeMessages(rawMessages, log);
@@ -309,7 +313,7 @@ export class ChatRequestHandler {
     }
 
     if (missionContext) {
-      const systemMessage = buildSystemMessage(missionContext);
+      const systemMessage = buildSystemMessage(missionContext, { userPrompt });
       if (systemMessage) {
         return [systemMessage, ...validated];
       }
@@ -335,20 +339,20 @@ export class ChatRequestHandler {
     this.deps.onRequestState({ kind: 'start', modelId: model.id, modelName });
 
     const config = this.deps.getConfig();
-    // Phase 1/2/3: capture the Mission context once per request — reused for
-    // the clean system message AND the evidence gate decision.
+    // Capture the local project context once per request; the builder selects
+    // only lines relevant to the latest user prompt.
     const missionContext = this.deps.getMissionContext?.();
+    const userPrompt = extractUserPrompt(messages);
     const rawMessages = convertAllMessages(messages, config.enableImageInput, log);
     log(`Converted to ${rawMessages.length} raw OpenAI messages (before sanitizer)`);
     this.logMessageStructure(rawMessages, 'rawMessages');
-    const openAIMessages = this.buildFinalMessages(rawMessages, missionContext, log);
+    const openAIMessages = this.buildFinalMessages(rawMessages, missionContext, userPrompt, log);
+    const requestMessages = selectCurrentTurnMessages(openAIMessages);
     log(`Final: ${openAIMessages.length} OpenAI messages (after sanitizer + system msg)`);
+    log(`Request history window: ${requestMessages.length}/${openAIMessages.length} messages (current turn only)`);
     this.logMessageStructure(openAIMessages, 'openAIMessages');
 
-    // Optimized tool selection: the LAST user message drives which tools are
-    // sent, so a 71-tool catalog is cut to the relevant subset (~15-40).
-    const userPrompt = extractUserPrompt(messages);
-
+    // The latest user request also determines which workspace context is sent.
     const configuredMaxOutput =
       model.maxOutputTokens || TOKEN_CONSTANTS.DEFAULT_OUTPUT_TOKENS;
 
@@ -405,10 +409,10 @@ export class ChatRequestHandler {
         toolsSerializedLength,
       });
 
-      const truncatedMessages = truncateMessagesToFit(openAIMessages, maxInputTokens, log);
-      if (truncatedMessages.length < openAIMessages.length) {
+      const truncatedMessages = truncateMessagesToFit(requestMessages, maxInputTokens, log);
+      if (truncatedMessages.length < requestMessages.length) {
         log(
-          `WARNING: Truncated conversation from ${openAIMessages.length} to ${truncatedMessages.length} messages to fit context limit`
+          `WARNING: Truncated current turn from ${requestMessages.length} to ${truncatedMessages.length} messages to fit context limit`
         );
       }
 
@@ -527,8 +531,7 @@ export class ChatRequestHandler {
         resolveToolCallArgs: (toolCall) => this.resolveToolCallArgs(toolCall, toolSchemas),
       });
 
-      // Evidence gate: evaluate the buffered response now that the stream is
-      // complete — flush the response (proven) or the truth message (not).
+      // Evidence checks are advisory and never delay or replace response text.
       gatedReporter?.flush();
 
       log(
@@ -546,7 +549,7 @@ export class ChatRequestHandler {
           await attempt();
           return;
         }
-        this.handleEmptyResponse(model, inputText, openAIMessages.length, toolCount, trackingProgress);
+        this.handleEmptyResponse(model, inputText, requestMessages.length, toolCount, trackingProgress);
       }
     };
 
@@ -580,9 +583,10 @@ export class ChatRequestHandler {
       // Auto-append memory entry after successful chat request
       // This ensures memory.json is populated even when the model can't call tools
       if (this.deps.appendMemory) {
-        const userMsg = extractUserPrompt(messages);
-        const summary = userMsg.substring(0, 200) + (userMsg.length > 200 ? '...' : '');
-        this.deps.appendMemory(modelName, summary);
+        const summary = summarizeUserPromptForMemory(userPrompt);
+        if (summary) {
+          this.deps.appendMemory(modelName, summary);
+        }
       }
     } catch (error) {
       this.deps.onRequestState({

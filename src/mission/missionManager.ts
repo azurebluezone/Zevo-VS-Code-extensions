@@ -8,6 +8,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
+import { randomUUID } from 'crypto';
 import { SsotManager } from './ssotManager';
 import { WorkspaceWatcher } from './workspaceWatcher';
 import { FootprintScanner } from './footprintScanner';
@@ -39,9 +40,11 @@ export class MissionManager implements vscode.Disposable {
     private readonly watcher: WorkspaceWatcher;
     private readonly footprint: FootprintScanner;
     private readonly memory: MemoryManager;
+    private readonly memoryRoot: string;
     private readonly log: (message: string) => void;
     private readonly deps: MissionManagerDeps;
     private initialized = false;
+    private readonly sessionId = randomUUID();
 
     constructor(
         context: vscode.ExtensionContext,
@@ -52,6 +55,7 @@ export class MissionManager implements vscode.Disposable {
         this.deps = deps ?? {};
         const workspaceRoot =
             vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? context.extensionUri.fsPath;
+        this.memoryRoot = workspaceRoot;
         this.ssot = new SsotManager(workspaceRoot, log);
         this.watcher = new WorkspaceWatcher(this.ssot, log, () => {
             // New directory/file detected → refresh the workspace footprint so
@@ -195,59 +199,16 @@ export class MissionManager implements vscode.Disposable {
      * This ensures memory.json is populated even when the model can't call tools.
      */
     public appendMemoryEntry(agent: string, summary: string): void {
-        try {
-            const activeRoot = this.resolveActiveWorkspaceRoot();
-            const memPath = path.join(
-                activeRoot,
-                '.zombiecoder',
-                'agents',
-                'memory.json'
-            );
-
-            // Read existing memory or create default
-            let memory: Record<string, unknown> = {
-                current_session: { id: null, started_at: null, message_count: 0, summary: null },
-                recent_context: [],
-                session_index: { last_accessed: null, total_sessions: 0, total_archived: 0 },
-                entries: [],
-            };
-
-            if (fs.existsSync(memPath)) {
-                try {
-                    const raw = fs.readFileSync(memPath, 'utf8');
-                    const parsed = JSON.parse(raw) as Record<string, unknown>;
-                    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-                        memory = { ...memory, ...parsed };
-                    }
-                } catch {
-                    // fall back to defaults
-                }
-            }
-
-            const entries = Array.isArray(memory.entries) ? memory.entries : [];
-            entries.push({
-                timestamp: new Date().toISOString(),
+        const activeRoot = this.resolveActiveWorkspaceRoot();
+        if (activeRoot !== this.memoryRoot) {
+            new MemoryManager(activeRoot, this.log).appendSession({
+                sessionId: this.sessionId,
                 agent,
                 summary,
             });
-
-            // Keep only last 50 entries to prevent file bloat
-            memory.entries = entries.slice(-50);
-
-            // Update session index
-            const sessionIndex = memory.session_index as Record<string, unknown>;
-            if (sessionIndex) {
-                sessionIndex.last_accessed = new Date().toISOString();
-                sessionIndex.total_sessions = ((sessionIndex.total_sessions as number) || 0) + 1;
-            }
-
-            fs.mkdirSync(path.dirname(memPath), { recursive: true });
-            fs.writeFileSync(memPath, JSON.stringify(memory, null, 2), 'utf8');
-        } catch (error) {
-            this.log(
-                `Memory append failed: ${error instanceof Error ? error.message : String(error)}`
-            );
+            return;
         }
+        this.memory.appendSession({ sessionId: this.sessionId, agent, summary });
     }
 
     public dispose(): void {

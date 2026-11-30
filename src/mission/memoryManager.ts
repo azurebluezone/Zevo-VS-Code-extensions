@@ -97,6 +97,7 @@ export class MemoryManager {
     }
 
     public appendSession(entry: Omit<SessionMemoryEntry, 'timestamp'>): void {
+        this.ensureDirs();
         // Preserve the FULL server-compatible structure — never replace the
         // whole file with just `{ entries: [...] }` (that would drop
         // current_session / recent_context / session_index again).
@@ -118,6 +119,24 @@ export class MemoryManager {
         current.push(stampedEntry);
         memory.entries = current.slice(-MAX_MEMORY_ENTRIES);
 
+        const now = stampedEntry.timestamp;
+        const currentSession = (memory.current_session ?? {}) as Record<string, unknown>;
+        const sessionIndex = (memory.session_index ?? {}) as Record<string, unknown>;
+        if (currentSession.id !== entry.sessionId) {
+            sessionIndex.total_sessions = Number(sessionIndex.total_sessions ?? 0) + 1;
+            currentSession.id = entry.sessionId;
+            currentSession.started_at = now;
+            currentSession.message_count = 0;
+        }
+        currentSession.message_count = Number(currentSession.message_count ?? 0) + 1;
+        currentSession.summary = entry.summary;
+        sessionIndex.last_accessed = now;
+        memory.current_session = currentSession;
+        memory.session_index = sessionIndex;
+        if (this.archiveEntry(stampedEntry)) {
+            sessionIndex.total_archived = Number(sessionIndex.total_archived ?? 0) + 1;
+        }
+
         try {
             fs.writeFileSync(
                 this.getMemoryPath(),
@@ -135,7 +154,6 @@ export class MemoryManager {
         // preserved even though the active window is pruned to the last
         // MAX_MEMORY_ENTRIES. One JSON object per line (JSONL) — append-only,
         // no full-file reparse needed.
-        this.archiveEntry(stampedEntry);
     }
 
     /**
@@ -143,14 +161,16 @@ export class MemoryManager {
      * is pruned to the last MAX_MEMORY_ENTRIES, but the complete history is
      * kept here so the latest input is always recoverable.
      */
-    private archiveEntry(entry: SessionMemoryEntry): void {
+    private archiveEntry(entry: SessionMemoryEntry): boolean {
         try {
             const archivePath = path.join(this.agentsDir, 'memory.archive.json');
             fs.appendFileSync(archivePath, JSON.stringify(entry) + '\n', 'utf8');
+            return true;
         } catch (error) {
             this.log(
                 `Memory archive failed: ${error instanceof Error ? error.message : String(error)}`
             );
+            return false;
         }
     }
 }

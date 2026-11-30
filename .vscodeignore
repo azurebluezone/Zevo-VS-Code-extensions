@@ -16,6 +16,7 @@ node_modules/**
 .claude/**
 **/.DS_Store
 PROJECT_SUMMARY.md
+PROJECT_AUDIT.html
 INSTALLATION_TESTING.md
 package-lock.json
 yarn.lock
